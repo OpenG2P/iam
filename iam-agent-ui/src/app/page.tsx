@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
+import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "react-toastify";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -450,9 +451,10 @@ export default function UsersPage() {
         {menu === "users" && (
           <button
             type="button"
-            className="rounded-[10px] bg-(--color-accent) px-4 py-2 text-[16px] font-medium text-black transition-colors duration-150 hover:bg-(--color-accent-hover)"
+            className="rounded-[10px] bg-(--color-accent) inline-flex items-center gap-2 px-4 py-2 text-[16px] font-medium text-black transition-colors duration-150 cursor-pointer hover:bg-(--color-accent-hover)"
             onClick={openAdd}
           >
+            <Plus size={18} strokeWidth={3} aria-hidden />
             {t("add")}
           </button>
         )}
@@ -491,7 +493,7 @@ export default function UsersPage() {
             )}
             <button
               type="button"
-              className="rounded-[10px] bg-(--color-accent) px-4 py-2 text-[16px] font-medium text-black transition-colors duration-150 hover:bg-(--color-accent-hover) disabled:opacity-50"
+              className="rounded-[10px] bg-(--color-accent) px-4 py-2 text-[16px] font-medium text-black transition-colors duration-150 hover:bg-(--color-accent-hover) disabled:opacity-50 cursor-pointer"
               disabled={!canListAgentPolicies}
               onClick={() =>
                 router.push(
@@ -574,7 +576,7 @@ export default function UsersPage() {
                   <button
                     key="delete"
                     type="button"
-                    className="rounded-[10px] bg-[rgba(192,57,43,0.1)] px-4 py-2 text-[16px] font-medium text-[#c0392b]"
+                    className="rounded-[10px] bg-[rgba(192,57,43,0.1)] px-4 py-2 text-[16px] font-medium text-[#c0392b] cursor-pointer"
                     onClick={(event) => {
                       event.stopPropagation();
                       removeAgentPolicy(policy);
@@ -604,8 +606,8 @@ export default function UsersPage() {
                 {/* View button removed — row click opens view.
                 <button type="button" className="rounded-[10px] bg-[#e1e1e1] px-4 py-2 text-[16px] font-medium text-black/50" onClick={() => openUser("view", user)}>{t("view")}</button>
                 */}
-                <button type="button" className="rounded-[10px] bg-black px-4 py-2 text-[16px] font-medium text-white" onClick={() => openUser("edit", user)}>{t("edit")}</button>
-                <button type="button" className="rounded-[10px] bg-[rgba(192,57,43,0.1)] px-4 py-2 text-[16px] font-medium text-[#c0392b]" onClick={() => openUser("delete", user)}>{t("delete")}</button>
+                <button type="button" className="rounded-[10px] bg-black px-4 py-2 text-[16px] font-medium text-white cursor-pointer" onClick={() => openUser("edit", user)}>{t("edit")}</button>
+                <button type="button" className="rounded-[10px] bg-[rgba(192,57,43,0.1)] px-4 py-2 text-[16px] font-medium text-[#c0392b] cursor-pointer" onClick={() => openUser("delete", user)}>{t("delete")}</button>
               </div>,
             ],
           }))}
@@ -637,7 +639,7 @@ export default function UsersPage() {
               <h2 className="text-[22px] font-bold text-[#ED7C22]">
                 {mode === "add" ? t("addUser") : mode === "edit" ? t("editUser") : mode === "delete" ? t("deleteUser") : t("viewUser")}
               </h2>
-              <button type="button" className="text-[28px] leading-none text-gray-500" onClick={() => setMode(null)}>×</button>
+              <button type="button" className="text-[28px] leading-none text-gray-500 cursor-pointer" onClick={() => setMode(null)}>X</button>
             </div>
             <form onSubmit={save} className="grid gap-4">
               {mode !== "view" && (
@@ -721,12 +723,12 @@ export default function UsersPage() {
               <div className="flex justify-end gap-3">
                 <button type="button" className="rounded-[10px] bg-[#e1e1e1] px-4 py-2" onClick={() => setMode(null)}>{t("cancel")}</button>
                 {mode === "delete" && (
-                  <button type="button" className="rounded-[10px] bg-red-600 px-4 py-2 text-white" disabled={saving} onClick={deleteUser}>
+                  <button type="button" className="rounded-[10px] bg-red-600 px-4 py-2 text-white cursor-pointer" disabled={saving} onClick={deleteUser}>
                     {t("delete")}
                   </button>
                 )}
                 {mode !== "view" && mode !== "delete" && (
-                  <button type="submit" className="rounded-[10px] bg-black px-4 py-2 text-white" disabled={saving}>
+                  <button type="submit" className="rounded-[10px] bg-black px-4 py-2 text-white cursor-pointer" disabled={saving}>
                     {saving ? t("saving") : t("save")}
                   </button>
                 )}
