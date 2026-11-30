@@ -149,6 +149,32 @@ async def test_seed_applications_by_mnemonic_updates_seeded_existing_rows():
 
 
 @pytest.mark.asyncio
+async def test_seed_applications_by_mnemonic_switches_off_retired_tiles():
+    loader = _Loader()
+    minio = MagicMock(application_mnemonic="openg2p-minio", is_self_registered=False, active=True)
+    own = MagicMock(application_mnemonic="openg2p-minio-2", is_self_registered=False, active=True)
+
+    result = MagicMock()
+    result.scalars.return_value.all.return_value = [minio, own]
+    session = AsyncMock()
+    session.execute = AsyncMock(return_value=result)
+
+    await loader.seed_applications_by_mnemonic(session, [{"application_mnemonic": "keycloak"}])
+    assert minio.active is False
+    assert own.active is True
+
+
+def test_minio_is_no_longer_seeded():
+    import json
+    from pathlib import Path
+
+    import iam_staff_portal_api.data as data_pkg
+
+    rows = json.loads((Path(data_pkg.__file__).parent / "staff_portal_applications.json").read_text())
+    assert "openg2p-minio" not in {r["application_mnemonic"] for r in rows}
+
+
+@pytest.mark.asyncio
 async def test_seed_applications_by_mnemonic_skips_self_registered_rows():
     loader = _Loader()
     existing_app = MagicMock()

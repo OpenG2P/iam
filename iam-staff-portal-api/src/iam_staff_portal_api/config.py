@@ -23,7 +23,6 @@ class Settings(BaseSettings):
         default_factory=lambda: {
             "keycloak_application_url": "https://keycloak.openg2p.org",
             "registry_application_url": "https://registry.openg2p.org",
-            "minio_application_url": "https://minio.openg2p.org",
             "superset_application_url": "https://superset.openg2p.org",
             "iam_staff_ui_application_url": "http://localhost:8035",
             "master_data_application_url": "http://localhost:8002",

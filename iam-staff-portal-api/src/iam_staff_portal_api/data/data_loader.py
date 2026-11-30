@@ -30,6 +30,11 @@ STAFF_ACCESS_SEQUENCE_MODELS = (
     StaffRolePermission,
 )
 
+# Seeded tiles of applications no longer installed (MinIO: replaced by Garage,
+# which has no web console). Removed from the seed data and switched off where
+# an earlier version seeded them.
+RETIRED_APPLICATIONS = ("openg2p-minio",)
+
 IAM_STAFF_UI_APPLICATION_MNEMONIC = "iam-staff-ui"
 IAM_STAFF_UI_ADMIN_ROLE = "IAM_ADMIN"
 IAM_STAFF_UI_PERMISSIONS = (
@@ -238,6 +243,14 @@ class DataLoaderBase(ABC):
         if new_rows:
             _logger.info("Seeding %s with %s new rows", StaffPortalApplication.__tablename__, len(new_rows))
             await session.execute(insert(StaffPortalApplication), new_rows)
+
+        # Tiles once seeded for applications no longer installed: switched off
+        # where an earlier version seeded them, so their dead links go away.
+        for mnemonic in RETIRED_APPLICATIONS:
+            existing = existing_by_mnemonic.get(mnemonic)
+            if existing is not None and not existing.is_self_registered and existing.active:
+                _logger.info("Deactivating retired staff portal application %s", mnemonic)
+                existing.active = False
 
     async def seed_iam_staff_ui_catalog(self, session: AsyncSession) -> None:
         """Idempotently seed IAM_ADMIN role + low-level permissions for iam-staff-ui.
