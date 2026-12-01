@@ -4,11 +4,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { useFetch } from "@/shared/hooks/useFetch";
+import { withCsrfHeaders } from "@/shared/utils/csrf";
 import { toast } from "react-toastify";
 import {
   AddButton,
   Can,
-  ConfirmModal,
+  // ConfirmModal,
   ErrorAlert,
   Pagination,
   Table,
@@ -25,6 +26,7 @@ const emptyForm = emptyApplicationForm;
 interface Application {
   id: number;
   application_mnemonic: string;
+  application_type?: string | null;
   application_description?: string | null;
   application_url?: string | null;
   active?: boolean;
@@ -42,7 +44,12 @@ interface ListResponse {
   error?: string;
 }
 
-export default function ApplicationsPageClient() {
+export default function ApplicationsPageClient({
+  kind = "staff",
+}: {
+  kind?: "staff" | "agent";
+}) {
+  const isAgent = kind === "agent";
   const t = useTranslations();
   const { pageSize } = useConfig();
   const router = useRouter();
@@ -56,9 +63,10 @@ export default function ApplicationsPageClient() {
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
-  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-  const [itemToDelete, setItemToDelete] = useState<Application | null>(null);
-  const [deleting, setDeleting] = useState(false);
+  // const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  // const [itemToDelete, setItemToDelete] = useState<Application | null>(null);
+  // const [deleting, setDeleting] = useState(false);
+  const [togglingId, setTogglingId] = useState<number | null>(null);
   const loadSeq = useRef(0);
 
   const load = useCallback(
@@ -69,7 +77,11 @@ export default function ApplicationsPageClient() {
       try {
         const data = await execute("/api/applications", {
           method: "POST",
-          body: JSON.stringify({ current_page: p, page_size: pageSize }),
+          body: JSON.stringify({
+            current_page: p,
+            page_size: pageSize,
+            request_payload: { application_type: kind },
+          }),
         });
         if (seq !== loadSeq.current) return;
 
@@ -81,6 +93,7 @@ export default function ApplicationsPageClient() {
 
         if (data?.error) {
           setError(data.error);
+          toast.error(data.error);
           setItems([]);
           setTotal(0);
           return;
@@ -94,7 +107,9 @@ export default function ApplicationsPageClient() {
         setTotal(data?.pagination?.number_of_items ?? list.length);
       } catch (e) {
         if (seq !== loadSeq.current) return;
-        setError(e instanceof Error ? e.message : "Failed to load");
+        const errorMessage = e instanceof Error ? e.message : "Failed to load";
+        setError(errorMessage);
+        toast.error(errorMessage);
       } finally {
         if (seq === loadSeq.current) {
           setLoading(false);
@@ -102,7 +117,7 @@ export default function ApplicationsPageClient() {
         }
       }
     },
-    [execute, pageSize],
+    [execute, pageSize, kind],
   );
 
   useEffect(() => {
@@ -112,30 +127,40 @@ export default function ApplicationsPageClient() {
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
+    // Staff Applications create disabled — only agencies create from this page.
+    if (!isAgent) return;
     setSaving(true);
     setError(null);
     try {
-      const payload: Record<string, unknown> = {
-        application_mnemonic: form.application_mnemonic.trim(),
-        application_description: form.application_description || null,
-        application_url: form.application_url || null,
-        api_url: form.api_url || null,
-      };
-      if (form.order !== "") payload.order = Number(form.order);
-      if (form.width !== "") payload.width = Number(form.width);
-      if (form.icon_base64) payload.icon_base64 = form.icon_base64;
-
-      const res = await execute("/api/applications/create", {
+      // Agencies use POST /agencies (not /applications/create_application).
+      const response = await fetch("/api/agencies", {
         method: "POST",
-        body: JSON.stringify(payload),
+        headers: withCsrfHeaders("POST", { "Content-Type": "application/json" }),
+        credentials: "include",
+        body: JSON.stringify({
+          agency_id: form.application_mnemonic.trim(),
+          name: form.application_description.trim(),
+        }),
       });
-      if (res?.error) {
-        setError(res.error);
-        toast.error(res.error);
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const message =
+          data?.detail || data?.error || data?.errors?.[0]?.message || "Create failed";
+        setError(message);
+        toast.error(message);
         return;
       }
+      // Previously (staff applications create via create_application):
+      // const payload: Record<string, unknown> = {
+      //   application_mnemonic: form.application_mnemonic.trim(),
+      //   application_type: form.application_type || "staff",
+      //   application_description: form.application_description || null,
+      //   ...
+      // };
+      // const res = await execute("/api/applications/create", { ... });
       setModalOpen(false);
-      setForm(emptyForm);
+      setForm({ ...emptyForm, application_type: kind });
+      toast.success(t("agencyCreated"));
       await load(page);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : "Create failed";
@@ -146,57 +171,107 @@ export default function ApplicationsPageClient() {
     }
   }
 
-  async function handleDelete() {
-    if (!itemToDelete) return;
-    setDeleting(true);
+  // async function handleDelete() {
+  //   if (!itemToDelete) return;
+  //   setDeleting(true);
+  //   setError(null);
+  //   try {
+  //     const res = await execute("/api/applications/delete", {
+  //       method: "POST",
+  //       body: JSON.stringify({ id: itemToDelete.id }),
+  //     });
+  //     if (res?.error) {
+  //       setError(res.error);
+  //       toast.error(res.error);
+  //       return;
+  //     }
+  //     setDeleteModalOpen(false);
+  //     setItemToDelete(null);
+  //     await load(page);
+  //     toast.success(isAgent ? t("agencyDeleted") : t("applicationDeleted"));
+  //   } catch (err) {
+  //     const errorMessage = err instanceof Error ? err.message : "Delete failed";
+  //     setError(errorMessage);
+  //     toast.error(errorMessage);
+  //   } finally {
+  //     setDeleting(false);
+  //   }
+  // }
+
+  // function openDeleteModal(item: Application) {
+  //   setItemToDelete(item);
+  //   setDeleteModalOpen(true);
+  // }
+
+  async function handleToggleActive(app: Application) {
+    if (togglingId != null) return;
+    setTogglingId(app.id);
     setError(null);
     try {
-      const res = await execute("/api/applications/delete", {
+      // Agency soft-delete: flip active only via /agencies/set_active (no Keycloak).
+      const response = await fetch("/api/agencies/set-active", {
         method: "POST",
-        body: JSON.stringify({ id: itemToDelete.id }),
+        headers: withCsrfHeaders("POST", { "Content-Type": "application/json" }),
+        credentials: "include",
+        body: JSON.stringify({ id: app.id, active: app.active === false }),
       });
-      if (res?.error) {
-        setError(res.error);
-        toast.error(res.error);
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const message =
+          data?.detail || data?.error || data?.errors?.[0]?.message || "Status update failed";
+        setError(message);
+        toast.error(message);
         return;
       }
-      setDeleteModalOpen(false);
-      setItemToDelete(null);
+      toast.success(t("agencyStatusUpdated"));
       await load(page);
-      toast.success(t("applicationDeleted"));
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "Delete failed";
+      const errorMessage = err instanceof Error ? err.message : "Status update failed";
       setError(errorMessage);
       toast.error(errorMessage);
     } finally {
-      setDeleting(false);
+      setTogglingId(null);
     }
   }
 
-  function openDeleteModal(item: Application) {
-    setItemToDelete(item);
-    setDeleteModalOpen(true);
-  }
+  const skeletonHeaders = isAgent
+    ? [t("mnemonic"), t("description"), t("clientStatus"), t("groupStatus"), t("status")]
+    : [t("mnemonic"), t("description"), t("url"), t("clientStatus")];
+    // staff previously: [t("mnemonic"), t("description"), t("url"), t("clientStatus"), t("status"), t("actions")]
 
   return (
     <div>
       <div className="flex items-center justify-between gap-4 mb-6">
-        <h1 className="font-semibold text-[24px] text-black">{t("applications")}</h1>
-        <Can action="application:create">
-          <AddButton onClick={() => setModalOpen(true)} />
-        </Can>
+        <h1 className="font-semibold text-[24px] text-black">{isAgent ? t("agencies") : t("applications")}</h1>
+        {/* Staff Applications: add button removed from list view. Agencies keep create. */}
+        {isAgent ? (
+          <Can action="application:create">
+            <AddButton onClick={() => { setForm({ ...emptyForm, application_type: kind }); setModalOpen(true); }} />
+          </Can>
+        ) : (
+          // <Can action="application:create">
+          //   <AddButton onClick={() => { setForm({ ...emptyForm, application_type: kind }); setModalOpen(true); }} />
+          // </Can>
+          null
+        )}
       </div>
 
       {error && <ErrorAlert>{error}</ErrorAlert>}
 
       <div className="bg-white rounded-[10px] py-6 shadow-sm">
         {loading || !loadedOnce ? (
-          <TableSkeleton rows={pageSize} headers={[t("mnemonic"), t("description"), t("url"), t("status"), t("actions")]} />
+          <TableSkeleton rows={pageSize} headers={skeletonHeaders} />
         ) : (
           <Table
-            columns={getApplicationColumns({ onDelete: openDeleteModal, t })}
+            columns={getApplicationColumns({
+              onDelete: () => {},
+              // onDelete: openDeleteModal,
+              onToggleActive: isAgent ? handleToggleActive : undefined,
+              t,
+              kind,
+            })}
             data={items}
-            onRowClick={(app) => router.push(`/applications/${app.id}`)}
+            onRowClick={(app) => router.push(isAgent ? `/agencies/${app.id}` : `/applications/${app.id}`)}
             emptyMessage={t("noData")}
           />
         )}
@@ -220,9 +295,9 @@ export default function ApplicationsPageClient() {
         />
       )}
 
-      {deleteModalOpen && (
+      {/* {deleteModalOpen && (
         <ConfirmModal
-          title={t("deleteApplication")}
+          title={isAgent ? t("deleteAgency") : t("deleteApplication")}
           warningText={itemToDelete?.is_self_registered ? t("cannotDeleteSelfRegistered") : t("deleteWillRemoveAllData")}
           confirming={deleting}
           onConfirm={handleDelete}
@@ -231,7 +306,7 @@ export default function ApplicationsPageClient() {
             setItemToDelete(null);
           }}
         />
-      )}
+      )} */}
     </div>
   );
 }

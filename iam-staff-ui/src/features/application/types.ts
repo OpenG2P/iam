@@ -1,14 +1,21 @@
 export interface Application {
   id: number;
   application_mnemonic: string;
+  application_type?: string | null;
   application_description?: string | null;
   application_url?: string | null;
-  api_url?: string | null;
+  is_registry?: boolean;
+  staff_api_url?: string | null;
+  agent_api_url?: string | null;
   icon_base64?: string | null;
   icon_mime_type?: string | null;
   order?: number | null;
   width?: number | null;
   is_self_registered?: boolean;
+  client_status?: string | null;
+  client_error?: string | null;
+  group_status?: string | null;
+  group_error?: string | null;
   active?: boolean;
 }
 
@@ -16,6 +23,8 @@ export interface Role {
   id: number;
   role_mnemonic: string;
   role_description?: string | null;
+  sync_status?: string | null;
+  sync_error?: string | null;
   active?: boolean;
 }
 
@@ -50,7 +59,8 @@ export type TabId =
   | "roles"
   | "permissions"
   | "role-permissions"
-  | "data-policies";
+  | "data-policies"
+  | "users";
 
 export interface TabDefinition {
   id: TabId;
@@ -61,7 +71,9 @@ export interface TabDefinition {
 export interface ApplicationForm {
   application_description: string;
   application_url: string;
-  api_url: string;
+  is_registry: boolean;
+  staff_api_url: string;
+  agent_api_url: string;
   order: string;
   width: string;
   icon_base64: string;

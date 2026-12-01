@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
-import { useRouter } from "@/i18n/navigation";
+import { usePathname, useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { Tabs } from "@/components";
 import { useRbac } from "@/context/RbacContext";
@@ -23,6 +23,7 @@ import {
   PermissionsTab,
   RolePermissionsTab,
   DataPoliciesTab,
+  AgencyUsersTab,
 } from "@/features/application/components";
 import {
   TabId,
@@ -48,6 +49,7 @@ const TAB_DEFINITIONS: TabDefinition[] = [
 export default function ApplicationDetailPage() {
   const t = useTranslations();
   const { can } = useRbac();
+  const pathname = usePathname();
   const params = useParams();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -97,10 +99,34 @@ export default function ApplicationDetailPage() {
   }, [applicationId]);
 
   // Filter visible tabs based on permissions
-  const visibleTabs = TAB_DEFINITIONS.filter((item) => can(item.action)).map((item) => ({
-    ...item,
-    label: t(item.label),
-  }));
+  const isAgent = app?.application_type === "agent";
+  const visibleTabs = (
+    isAgent
+      ? [
+          { id: "application" as TabId, label: "tabAgency", action: APPLICATION_ACTIONS.view },
+          { id: "users" as TabId, label: "tabAgencyAdmins", action: APPLICATION_ACTIONS.view },
+          // Agency: roles / permissions / role-permission mapping hidden.
+          // ...TAB_DEFINITIONS.slice(1),
+          // { id: "roles" as TabId, label: "tabRoles", action: ROLE_ACTIONS.view },
+          // { id: "permissions" as TabId, label: "tabPermissions", action: PERMISSION_ACTIONS.view },
+          // {
+          //   id: "role-permissions" as TabId,
+          //   label: "tabRolePermissions",
+          //   action: ROLE_PERMISSION_ACTIONS.view,
+          // },
+          {
+            id: "data-policies" as TabId,
+            label: "tabAgencyDataPolicies",
+            action: DATA_POLICY_ACTIONS.view,
+          },
+        ]
+      : TAB_DEFINITIONS
+  )
+    .filter((item) => can(item.action))
+    .map((item) => ({
+      ...item,
+      label: t(item.label),
+    }));
 
   // Sync tab state with URL changes
   useEffect(() => {
@@ -126,14 +152,12 @@ export default function ApplicationDetailPage() {
   }
 
   if (!app) {
-    return <ApplicationNotFound backHref="/applications" />;
+    return <ApplicationNotFound backHref={pathname.startsWith("/agencies") ? "/agencies" : "/applications"} />;
   }
 
   return (
     <div>
-      <div className="flex items-center justify-between gap-4 mb-3">
-        <h1 className="text-[24px] font-bold text-black mb-4">{app.application_mnemonic}</h1>
-      </div>
+      <h1 className="text-[24px] font-bold text-black mb-4">{app.application_mnemonic}</h1>
 
       <Tabs
         tabs={visibleTabs}
@@ -157,23 +181,46 @@ export default function ApplicationDetailPage() {
         />
       </div>
 
+      {/* Agency: roles / permissions / mapping tabs hidden. */}
+      {!isAgent && (
+        <>
+          <div style={{ display: tab === "roles" ? "block" : "none" }}>
+            <RolesTab applicationId={applicationId} isActive={tab === "roles"} />
+          </div>
+
+          <div style={{ display: tab === "permissions" ? "block" : "none" }}>
+            <PermissionsTab applicationId={applicationId} isActive={tab === "permissions"} />
+          </div>
+
+          <div style={{ display: tab === "role-permissions" ? "block" : "none" }}>
+            <RolePermissionsTab applicationId={applicationId} isActive={tab === "role-permissions"} />
+          </div>
+        </>
+      )}
+      {/*
       <div style={{ display: tab === "roles" ? "block" : "none" }}>
         <RolesTab applicationId={applicationId} isActive={tab === "roles"} />
       </div>
-
       <div style={{ display: tab === "permissions" ? "block" : "none" }}>
         <PermissionsTab applicationId={applicationId} isActive={tab === "permissions"} />
       </div>
-
       <div style={{ display: tab === "role-permissions" ? "block" : "none" }}>
         <RolePermissionsTab applicationId={applicationId} isActive={tab === "role-permissions"} />
       </div>
+      */}
+
+      {isAgent && (
+        <div style={{ display: tab === "users" ? "block" : "none" }}>
+          <AgencyUsersTab agencyId={app.application_mnemonic} />
+        </div>
+      )}
 
       <div style={{ display: tab === "data-policies" ? "block" : "none" }}>
         <DataPoliciesTab
           applicationId={applicationId}
-          apiUrl={app.api_url}
+          apiUrl={app.staff_api_url}
           isActive={tab === "data-policies"}
+          isAgency={isAgent}
         />
       </div>
 
