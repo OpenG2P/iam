@@ -32,7 +32,8 @@ STAFF_ACCESS_SEQUENCE_MODELS = (
 
 # Seeded tiles of applications no longer installed (MinIO: replaced by Garage,
 # which has no web console). Removed from the seed data and switched off where
-# an earlier version seeded them.
+# an earlier version seeded them. Tiles of applications a particular install
+# does not have (Settings.data_applications_not_installed) get the same.
 RETIRED_APPLICATIONS = ("openg2p-minio",)
 
 IAM_STAFF_UI_APPLICATION_MNEMONIC = "iam-staff-ui"
@@ -221,11 +222,16 @@ class DataLoaderBase(ABC):
 
         existing_rows = (await session.execute(select(StaffPortalApplication))).scalars().all()
         existing_by_mnemonic = {row.application_mnemonic: row for row in existing_rows}
+        switched_off = (*RETIRED_APPLICATIONS, *self.get_config().data_applications_not_installed)
 
         new_rows: list[dict[str, Any]] = []
         for row in self.coerce_rows_for_model(StaffPortalApplication, rows):
             mnemonic = row.get("application_mnemonic")
             existing = existing_by_mnemonic.get(mnemonic)
+
+            if mnemonic in switched_off:
+                # Not installed here: neither added nor refreshed (switched off below).
+                continue
 
             if existing is None:
                 new_rows.append(row)
@@ -244,12 +250,13 @@ class DataLoaderBase(ABC):
             _logger.info("Seeding %s with %s new rows", StaffPortalApplication.__tablename__, len(new_rows))
             await session.execute(insert(StaffPortalApplication), new_rows)
 
-        # Tiles once seeded for applications no longer installed: switched off
-        # where an earlier version seeded them, so their dead links go away.
-        for mnemonic in RETIRED_APPLICATIONS:
+        # Tiles of applications retired or not installed here: switched off
+        # where an earlier seed added them, so their dead links go away. Once
+        # the application is installed, the next seed switches its tile back on.
+        for mnemonic in switched_off:
             existing = existing_by_mnemonic.get(mnemonic)
             if existing is not None and not existing.is_self_registered and existing.active:
-                _logger.info("Deactivating retired staff portal application %s", mnemonic)
+                _logger.info("Deactivating staff portal application %s (retired or not installed)", mnemonic)
                 existing.active = False
 
     async def seed_iam_staff_ui_catalog(self, session: AsyncSession) -> None:
