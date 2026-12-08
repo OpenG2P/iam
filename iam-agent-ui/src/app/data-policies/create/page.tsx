@@ -67,8 +67,7 @@ export default function CreateAgentDataPolicyPage() {
     () => registries.find((item) => String(item.id) === String(registryAppId)),
     [registries, registryAppId],
   );
-  const registerApiUrl =
-    selectedRegistry?.agent_api_url || selectedRegistry?.staff_api_url || null;
+  const registerApiUrl = selectedRegistry?.agent_api_url || null;
   const { registers, loading: registersLoading } = useAllRegister(registerApiUrl, 1, 100);
   const { fields: registerFields, loading: registerFieldsLoading } = useRegisterFields(
     isRegisterTarget ? registerId : "",

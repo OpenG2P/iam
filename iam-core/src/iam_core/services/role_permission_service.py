@@ -72,9 +72,7 @@ async def permissions_for_client_roles(
 
     missing: list[str] = []
     role_id_to_client: dict[int, str] = {}
-    result: dict[str, list[str]] = {
-        application.application_mnemonic: [] for application, _ in known
-    }
+    result: dict[str, list[str]] = {application.application_mnemonic: [] for application, _ in known}
     for application, role_mnemonics in known:
         stored = roles_by_application.get(application.id, {})
         for role_mnemonic in role_mnemonics:
@@ -91,16 +89,13 @@ async def permissions_for_client_roles(
         return result
 
     role_permission_rows = (
-        (
-            await session.execute(
-                select(RolePermission.role_id, RolePermission.permission_id).where(
-                    RolePermission.role_id.in_(list(role_id_to_client)),
-                    RolePermission.active == True,  # noqa: E712
-                )
+        await session.execute(
+            select(RolePermission.role_id, RolePermission.permission_id).where(
+                RolePermission.role_id.in_(list(role_id_to_client)),
+                RolePermission.active == True,  # noqa: E712
             )
         )
-        .all()
-    )
+    ).all()
     if not role_permission_rows:
         return result
 

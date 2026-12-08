@@ -64,11 +64,8 @@ export default function DataPoliciesTab({
     () => registries.find((item) => String(item.id) === String(selectedRegistryAppId)),
     [registries, selectedRegistryAppId],
   );
-  // Agency AGC_ builders prefer registry agent_api_url (same shape as staff);
-  // fall back to staff_api_url when agent portal is not deployed yet.
-  const registerApiUrl = isAgency
-    ? selectedRegistry?.agent_api_url || selectedRegistry?.staff_api_url
-    : apiUrl;
+  // Staff portal always reads registers from the registry staff API.
+  const registerApiUrl = isAgency ? selectedRegistry?.staff_api_url : apiUrl;
 
   // Update URL when selections change
   const updateUrl = (policyTarget: string, registerId: string, registryAppId: string) => {

@@ -114,9 +114,7 @@ class UserService:
         if agency_admins_only:
             # JSON shape varies by driver; filter in Python so staff UI only shows
             # users with AGENCY_ADMIN on agent-portal (not every agency agent).
-            rows = list(
-                await session.scalars(select(User).where(*filters).order_by(User.email.asc()))
-            )
+            rows = list(await session.scalars(select(User).where(*filters).order_by(User.email.asc())))
             admins = [user for user in rows if self._has_agency_admin_role(user)]
             total = len(admins)
             start = (page - 1) * page_size

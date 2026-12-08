@@ -109,6 +109,9 @@ class DataLoader:
         coerced_rows: list[dict[str, Any]] = []
         for row in rows:
             coerced: dict[str, Any] = {}
+            # Older mounted JSON used user_type for the same column.
+            if "application_type" not in row and row.get("user_type"):
+                row = {**row, "application_type": row["user_type"]}
 
             for key, value in row.items():
                 column = columns.get(key)

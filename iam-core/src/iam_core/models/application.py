@@ -24,9 +24,7 @@ class Application(BaseORMModelWithTimes):
     application_url: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     # True when this staff application is a registry (has register APIs for
     # data-policy builders). Used to filter registry apps in the staff UI.
-    is_registry: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, default=False, server_default="false"
-    )
+    is_registry: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
     # Registry staff API base URL. Staff UI uses this for register/fields/values
     # when building DP_ / staff-scoped policies against that registry.
     staff_api_url: Mapped[Optional[str]] = mapped_column(String, nullable=True)
