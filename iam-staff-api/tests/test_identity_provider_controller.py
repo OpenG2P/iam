@@ -18,4 +18,4 @@ async def test_get_provider_by_issuer_delegates_to_auth_service(controller):
     )
     result = await controller.get_provider_by_issuer("https://kc.example.com")
     controller.auth_service.get_provider_by_issuer.assert_awaited_once_with("https://kc.example.com", "staff")
-    assert result["issuer"] == "https://kc.example.com"
+    assert result.issuer == "https://kc.example.com"

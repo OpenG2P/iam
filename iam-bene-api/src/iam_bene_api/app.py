@@ -1,11 +1,10 @@
 # ruff: noqa: E402
 
-import asyncio
-
 from .config import Settings
 
 _config = Settings.get_config()
 
+from iam_core.helpers.migration_lock import migrate_locked
 from iam_core.models import LoginProvider
 from iam_core.models.enum import ApplicationType
 from iam_core.user_auth.app import Initializer as AuthInitializer
@@ -31,4 +30,5 @@ class Initializer(AuthInitializer):
         async def migrate():
             await LoginProvider.create_migrate()
 
-        asyncio.run(migrate())
+        # Under the IAM migration lock: the staff API creates the same table.
+        migrate_locked(migrate)

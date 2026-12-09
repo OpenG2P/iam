@@ -246,7 +246,7 @@ async def test_seed_applications_by_mnemonic_leaves_self_registered_tile_not_ins
 
 
 def test_applications_not_installed_reads_json_list_from_env(monkeypatch):
-    from iam_staff_portal_api.config import Settings
+    from iam_staff_api.config import Settings
 
     monkeypatch.setenv("IAM_STAFF_DATA_APPLICATIONS_NOT_INSTALLED", '["openg2p-superset"]')
     assert Settings(_env_file=None).data_applications_not_installed == ["openg2p-superset"]
@@ -258,9 +258,9 @@ def test_minio_is_no_longer_seeded():
     import json
     from pathlib import Path
 
-    import iam_staff_portal_api.data as data_pkg
+    import iam_staff_api.data as data_pkg
 
-    rows = json.loads((Path(data_pkg.__file__).parent / "staff_portal_applications.json").read_text())
+    rows = json.loads((Path(data_pkg.__file__).parent / "applications.json").read_text())
     assert "openg2p-minio" not in {r["application_mnemonic"] for r in rows}
 
 

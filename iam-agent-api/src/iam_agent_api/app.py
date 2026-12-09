@@ -5,6 +5,7 @@ from .config import Settings
 _config = Settings.get_config()
 
 from iam_core.controllers import AccessController, AuthController, IdentityProviderController
+from iam_core.helpers.migration_lock import migrate_locked
 from iam_core.models.enum import ApplicationType
 from iam_core.services.data_policy_service import DataPolicyService
 from iam_core.user_auth.app import Initializer as AuthInitializer
@@ -79,5 +80,7 @@ class Initializer(AuthInitializer):
 
     def migrate_database(self, args):
         # Schema migrations live only in iam-staff-api to avoid concurrent DDL.
+        # The seed runs under the IAM migration lock, so it waits while the
+        # staff API is creating the tables.
         super().migrate_database(args)
-        DataLoader().load()
+        migrate_locked(DataLoader.run)

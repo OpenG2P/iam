@@ -1,14 +1,10 @@
 # ruff: noqa: E402
 
-import asyncio
-
-
 from .config import Settings
 
 _config = Settings.get_config()
 
-print("DB datasource:", _config.db_datasource)
-
+from iam_core.helpers.migration_lock import migrate_locked
 from iam_core.models import DataPolicy, LoginProvider, User
 from iam_core.models.enum import ApplicationType
 from iam_core.user_auth.app import Initializer as AuthInitializer
@@ -118,6 +114,8 @@ class Initializer(AuthInitializer):
             await Role.create_migrate()
             await RolePermission.create_migrate()
             await User.create_migrate()
+            await DataLoader.run()
 
-        asyncio.run(migrate())
-        DataLoader().load()
+        # Tables and seed data under the IAM migration lock: replicas and the
+        # other IAM services starting at the same time take turns.
+        migrate_locked(migrate)

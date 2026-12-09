@@ -53,6 +53,11 @@ global:
   # Public hostname of the agent portal UI. Set per deployment.
   agentPortalHostname: 'agent-portal.trial.openg2p.org'
   agentPortalDefaultRedirectUri: 'https://{{ tpl .Values.global.agentPortalHostname $ }}'
+  # The agent API's and the IAM agent UI's hostnames, as globals: the keycloak-init
+  # subchart (the agent realm's redirect URIs) sees only globals, not
+  # iamAgentPortalApi / iamAgentUi. Those read their hostname from here.
+  agentPortalApiHostname: 'agent-{{ tpl .Values.global.iamHostname $ }}'
+  iamAgentUiHostname: 'iam-agent-ui.{{ .Release.Namespace }}.openg2p.org'
 
   # Application URLs (populated by parent chart per environment)
   keycloakApplicationUrl: 'https://keycloak.{{ .Release.Namespace }}.openg2p.org'
@@ -310,7 +315,7 @@ iamAgentPortalApi:
   # provisioned. Set to false for a deployment with no agent audience.
   enabled: true
   nameOverride: iam-agent-api
-  hostname: 'agent-{{ tpl .Values.global.iamHostname $ }}'
+  hostname: '{{ tpl .Values.global.agentPortalApiHostname $ }}'
   replicaCount: 1
 
   autoscaling:
@@ -660,9 +665,9 @@ keycloak-init:
           description: OIDC client for the agent web UI; holds AGENCY_ADMIN.
           publicClient: false
           redirectUris:
-            - 'https://{{ tpl .Values.iamAgentPortalApi.hostname $ }}/*'
+            - 'https://{{ tpl .Values.global.agentPortalApiHostname $ }}/*'
             - 'https://{{ tpl .Values.global.agentPortalHostname $ }}/*'
-            - 'https://{{ tpl .Values.iamAgentUi.hostname $ }}/*'
+            - 'https://{{ tpl .Values.global.iamAgentUiHostname $ }}/*'
           webOrigins: ["+"]
           clientRoles:
             - "AGENCY_ADMIN"
@@ -744,7 +749,7 @@ iamStaffUi:
 iamAgentUi:
   enabled: true
   nameOverride: iam-agent-ui
-  hostname: 'iam-agent-ui.{{ .Release.Namespace }}.openg2p.org'
+  hostname: '{{ tpl .Values.global.iamAgentUiHostname $ }}'
   replicaCount: 1
 
   image:
