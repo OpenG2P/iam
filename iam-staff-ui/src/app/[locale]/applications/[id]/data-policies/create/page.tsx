@@ -12,6 +12,7 @@ import {
   useAllAttributes,
   useG2pGeoLevels,
   useRegisterFields,
+  useRegistryApplications,
   type Register,
 } from "@/features/data-policy/hooks";
 import CustomDropdown from "@/features/data-policy/components/CustomDropdown";
@@ -46,10 +47,18 @@ export default function CreateDataPolicyPage({ params }: { params: Promise<{ id:
   const resolvedParams = use(params);
   const applicationId = parseInt(resolvedParams.id);
   const { app, loadApp } = useApplicationData(applicationId);
-  const apiUrl = app?.api_url;
-  const { registers, loading: registersLoading } = useAllRegister(apiUrl, 1, 100);
+  const isAgency = app?.application_type === "agent";
   const policyTarget = searchParams.get('policyTarget') || 'REGISTER_RECORD';
   const registerIdParam = searchParams.get('registerId') || '';
+  const registryAppIdParam = searchParams.get('registryAppId') || '';
+  const { registries } = useRegistryApplications(Boolean(isAgency));
+  const selectedRegistry = useMemo(
+    () => registries.find((item) => String(item.id) === String(registryAppIdParam)),
+    [registries, registryAppIdParam],
+  );
+  // Staff portal always reads registers from the registry staff API.
+  const apiUrl = isAgency ? selectedRegistry?.staff_api_url : app?.staff_api_url;
+  const { registers, loading: registersLoading } = useAllRegister(apiUrl, 1, 100);
 
   const [registerId, setRegisterId] = useState(registerIdParam);
   const [policyMnemonic, setPolicyMnemonic] = useState('');
@@ -161,6 +170,12 @@ export default function CreateDataPolicyPage({ params }: { params: Promise<{ id:
           policy_type: policyType,
           policy_filter_expression: policyFilterExpression,
           application_id: applicationId,
+          ...(isAgency && registryAppIdParam
+            ? {
+                registry_application_id: Number(registryAppIdParam) || undefined,
+                registry_client_id: selectedRegistry?.application_mnemonic || undefined,
+              }
+            : {}),
         }),
       });
 
@@ -191,7 +206,16 @@ export default function CreateDataPolicyPage({ params }: { params: Promise<{ id:
             </button>
             <div className="flex items-center gap-3">
               <div>
-                <h1 className="text-lg font-semibold text-[#000000] m-0">Add Data Policy</h1>
+                <h1 className="text-lg font-semibold text-[#000000] m-0">
+                  {app?.application_type === "agent"
+                    ? t("addAgencyDataPolicy")
+                    : t("addStaffDataPolicy")}
+                  {/* : t("addDataPolicy") */}
+                </h1>
+                {/* <h1 className="text-lg font-semibold text-[#000000] m-0">Add Data Policy</h1> */}
+                <p className="m-0 mt-1 text-[14px] text-gray-600">
+                  {app?.application_type === "agent" ? t("agcPrefixHint") : t("dpPrefixHint")}
+                </p>
               </div>
             </div>
           </div>
@@ -243,6 +267,10 @@ export default function CreateDataPolicyPage({ params }: { params: Promise<{ id:
                 onChange={setPolicyMnemonic}
                 placeholder={t('enter_policy_mnemonic')}
               />
+              {/* DP_ for Staff Applications menu, AGC_ for Agencies menu */}
+              <p className="m-0 mt-1 text-[13px] text-gray-600">
+                {app?.application_type === "agent" ? t("agcPrefixHint") : t("dpPrefixHint")}
+              </p>
             </div>
             <div className="md:col-span-2">
               <TextAreaField

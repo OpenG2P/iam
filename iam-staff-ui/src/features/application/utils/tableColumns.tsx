@@ -1,5 +1,6 @@
 import Can from "@/components/Can";
 import DeleteButton from "@/components/DeleteButton";
+import { statusLabel } from "@/shared/utils/statusLabel";
 import { Role, Permission, RolePermission } from "../types";
 
 export function createDeleteButton(
@@ -32,6 +33,14 @@ export function getRoleColumns(
       render: (role: Role) => role.role_description || "—",
     },
     {
+      key: "status",
+      header: t("clientStatus"),
+      // header: t("status"),
+      render: (role: Role) => (
+        <span title={role.sync_error || undefined}>{statusLabel(t, role.sync_status)}</span>
+      ),
+    },
+    {
       key: "actions",
       header: t("actions"),
       render: (role: Role) =>
@@ -55,12 +64,13 @@ export function getPermissionColumns(
       header: t("description"),
       render: (perm: Permission) => perm.permission_description || "—",
     },
-    {
-      key: "actions",
-      header: t("actions"),
-      render: (perm: Permission) =>
-        createDeleteButton(() => onDelete(perm), "permission:delete", t),
-    },
+    // Permissions: add/delete removed from UI — view only.
+    // {
+    //   key: "actions",
+    //   header: t("actions"),
+    //   render: (perm: Permission) =>
+    //     createDeleteButton(() => onDelete(perm), "permission:delete", t),
+    // },
   ];
 }
 
