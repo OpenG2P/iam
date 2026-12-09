@@ -23,13 +23,17 @@ class Settings(BaseSettings):
         default_factory=lambda: {
             "keycloak_application_url": "https://keycloak.openg2p.org",
             "registry_application_url": "https://registry.openg2p.org",
-            "minio_application_url": "https://minio.openg2p.org",
             "superset_application_url": "https://superset.openg2p.org",
             "iam_staff_ui_application_url": "http://localhost:8035",
             "master_data_application_url": "http://localhost:8002",
             "awe_application_url": "http://localhost:8003",
         }
     )
+    # Seeded tiles of applications this install does not have, by mnemonic (e.g.
+    # ["openg2p-superset"] where Superset is not installed): not added, and
+    # switched off where an earlier seed added them. Commons Services sets it
+    # from its install switches.
+    data_applications_not_installed: list[str] = Field(default_factory=list)
     data_client_secrets: dict[str, str] = Field(default_factory=dict)
     cache_expire_seconds: int = 7 * 24 * 60 * 60  # 7 days
     data_dir: str = "/opt/iam-staff-portal-data"

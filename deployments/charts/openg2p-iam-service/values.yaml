@@ -1,4 +1,6 @@
 global:
+  # The IAM console (iamStaffUi); the staff and agent APIs are staff-<this> and
+  # agent-<this>.
   iamHostname: "iam.trial.openg2p.org"
 
   # Database
@@ -55,9 +57,10 @@ global:
   # Application URLs (populated by parent chart per environment)
   keycloakApplicationUrl: 'https://keycloak.{{ .Release.Namespace }}.openg2p.org'
   registryApplicationUrl: 'https://registry.{{ .Release.Namespace }}.openg2p.org'
-  minioApplicationUrl: 'https://minio.{{ .Release.Namespace }}.openg2p.org'
   supersetApplicationUrl: 'https://superset.{{ .Release.Namespace }}.openg2p.org'
-  iamStaffUiApplicationUrl: 'https://{{ tpl .Values.iamStaffUi.hostname $ }}'
+  # The IAM console (iamStaffUi.hostname). From the global, so that keycloak-init
+  # (a subchart, which sees only globals) can render its redirect URI.
+  iamStaffUiApplicationUrl: 'https://{{ tpl .Values.global.iamHostname $ }}'
   masterDataApplicationUrl: 'https://master-data.{{ .Release.Namespace }}.openg2p.org'
   aweApplicationUrl: 'https://awe.{{ .Release.Namespace }}.openg2p.org'
 
@@ -193,7 +196,6 @@ iamStaffPortalApi:
     IAM_STAFF_AUTH_COOKIE_SET_EXPIRES: true
     IAM_STAFF_DATA_APPLICATION_URLS__KEYCLOAK_APPLICATION_URL: '{{ tpl .Values.global.keycloakApplicationUrl $ }}'
     IAM_STAFF_DATA_APPLICATION_URLS__REGISTRY_APPLICATION_URL: '{{ tpl .Values.global.registryApplicationUrl $ }}'
-    IAM_STAFF_DATA_APPLICATION_URLS__MINIO_APPLICATION_URL: '{{ tpl .Values.global.minioApplicationUrl $ }}'
     IAM_STAFF_DATA_APPLICATION_URLS__SUPERSET_APPLICATION_URL: '{{ tpl .Values.global.supersetApplicationUrl $ }}'
     IAM_STAFF_DATA_APPLICATION_URLS__IAM_STAFF_UI_APPLICATION_URL: '{{ tpl .Values.global.iamStaffUiApplicationUrl $ }}'
     IAM_STAFF_DATA_APPLICATION_URLS__MASTER_DATA_APPLICATION_URL: '{{ tpl .Values.global.masterDataApplicationUrl $ }}'
@@ -699,7 +701,8 @@ keycloak-init:
 iamStaffUi:
   enabled: true
   nameOverride: iam-staff-ui
-  hostname: 'iam-staff-ui.{{ .Release.Namespace }}.openg2p.org'
+  # The IAM console is the IAM hostname itself (no -ui suffix).
+  hostname: '{{ tpl .Values.global.iamHostname $ }}'
   replicaCount: 1
 
   image:
