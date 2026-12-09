@@ -94,9 +94,7 @@ def _keycloak_client_for_role(application: Application, role_mnemonic: str) -> s
     """
     mnemonic = str(role_mnemonic or "")
     is_agency = application.application_type == ApplicationType.AGENT.value
-    if is_agency and (
-        mnemonic.startswith(AGC_ROLE_PREFIX) or mnemonic.startswith(AGT_ROLE_PREFIX)
-    ):
+    if is_agency and (mnemonic.startswith(AGC_ROLE_PREFIX) or mnemonic.startswith(AGT_ROLE_PREFIX)):
         return AGENT_APP_CLIENT
     return application.application_mnemonic
 

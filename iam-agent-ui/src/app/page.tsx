@@ -172,9 +172,7 @@ export default function UsersPage() {
     () => registries.find((item) => String(item.id) === String(registryAppId)),
     [registries, registryAppId],
   );
-  // Prefer registry agent_api_url; fall back to staff_api_url for testing.
-  const registerApiUrl =
-    selectedRegistry?.agent_api_url || selectedRegistry?.staff_api_url || null;
+  const registerApiUrl = selectedRegistry?.agent_api_url || null;
   const { registers, loading: registersLoading } = useAllRegister(registerApiUrl, 1, 100);
 
   const agencyPolicies = useMemo(

@@ -56,11 +56,8 @@ export default function CreateDataPolicyPage({ params }: { params: Promise<{ id:
     () => registries.find((item) => String(item.id) === String(registryAppIdParam)),
     [registries, registryAppIdParam],
   );
-  // Agency AGC_ builders prefer registry agent_api_url; fall back to staff_api_url
-  // when agent portal is not deployed yet. Staff DP_ uses staff_api_url.
-  const apiUrl = isAgency
-    ? selectedRegistry?.agent_api_url || selectedRegistry?.staff_api_url
-    : app?.staff_api_url;
+  // Staff portal always reads registers from the registry staff API.
+  const apiUrl = isAgency ? selectedRegistry?.staff_api_url : app?.staff_api_url;
   const { registers, loading: registersLoading } = useAllRegister(apiUrl, 1, 100);
 
   const [registerId, setRegisterId] = useState(registerIdParam);

@@ -54,7 +54,7 @@ export function useAgency() {
 
   return {
     agency,
-    apiUrl: agency?.agent_api_url ?? agency?.staff_api_url ?? null,
+    apiUrl: agency?.agent_api_url ?? null,
     loading,
     error,
   };

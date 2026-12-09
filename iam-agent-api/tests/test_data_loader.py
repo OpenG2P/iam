@@ -75,10 +75,9 @@ def test_coerce_drops_non_column_keys_and_seed_timestamps(tmp_path):
     _write(tmp_path, [_row()])
     row = _loader(tmp_path).load_dataset()[0]
 
-    # user_type is a presentation-only key in the mounted JSON, not a column;
-    # passing it through would make the INSERT unusable outside the executemany
-    # form that silently drops it.
+    # user_type is the old key for the application_type column.
     assert "user_type" not in row
+    assert row["application_type"] == "agent"
     # created_at/updated_at are left to the DB defaults.
     assert "created_at" not in row and "updated_at" not in row
     assert row["issuer"] == "https://keycloak.example.org/realms/agent"

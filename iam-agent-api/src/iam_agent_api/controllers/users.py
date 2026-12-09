@@ -134,19 +134,23 @@ class UsersController(BaseController):
         session_maker = get_async_session_maker()
         async with session_maker() as session:
             apps = (
-                await session.execute(
-                    select(Application)
-                    .where(
-                        Application.active.is_(True),
-                        Application.application_type == ApplicationType.STAFF.value,
-                        Application.is_registry.is_(True),
-                    )
-                    .order_by(
-                        Application.order.asc().nullslast(),
-                        Application.id.asc(),
+                (
+                    await session.execute(
+                        select(Application)
+                        .where(
+                            Application.active.is_(True),
+                            Application.application_type == ApplicationType.STAFF.value,
+                            Application.is_registry.is_(True),
+                        )
+                        .order_by(
+                            Application.order.asc().nullslast(),
+                            Application.id.asc(),
+                        )
                     )
                 )
-            ).scalars().all()
+                .scalars()
+                .all()
+            )
         return RegistryApplicationsResponse(
             items=[
                 RegistryApplicationItem(
@@ -268,9 +272,7 @@ class UsersController(BaseController):
 
         try:
             # AGT_<agency>_<name> — roles land on agent-app Keycloak client.
-            mnemonic = agency_scoped_policy_mnemonic(
-                AGT_ROLE_PREFIX, agency_id, body.policy_mnemonic
-            )
+            mnemonic = agency_scoped_policy_mnemonic(AGT_ROLE_PREFIX, agency_id, body.policy_mnemonic)
         except ValueError as exc:
             raise BadRequestError(message="policy_mnemonic is required") from exc
         # Staff UI historically used DENY; IAM stores DISALLOW.
