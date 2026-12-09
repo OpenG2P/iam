@@ -16,7 +16,7 @@ global:
   # Refresh token TTL in Redis. Must match the Keycloak staff realm
   # ssoSessionIdleTimeout (1800) and AUTH_COOKIE_MAX_AGE.
   authRefreshTokenTtlSeconds: 1800
-  # Double-submit CSRF validation on state-changing IAM staff-portal-api requests.
+  # Double-submit CSRF validation on state-changing IAM staff API requests.
   csrfEnabled: true
   # Role permission cache TTL in seconds
   cacheExpireSeconds: 1800
@@ -82,7 +82,7 @@ postgres-init:
 
 iamStaffPortalApi:
   enabled: true
-  nameOverride: iam-staff-portal-api
+  nameOverride: iam-staff-api
   hostname: 'staff-{{ tpl .Values.global.iamHostname $ }}'
   replicaCount: 1
 
@@ -101,8 +101,8 @@ iamStaffPortalApi:
     name: ""
 
   image:
-    repository: openg2p/iam-staff-portal-api
-    tag: "1.4.2"
+    repository: openg2p/iam-staff-api
+    tag: "1.5.0"
     pullPolicy: Always
 
   podSecurityContext:
@@ -202,9 +202,16 @@ iamStaffPortalApi:
     IAM_STAFF_DATA_APPLICATION_URLS__AWE_APPLICATION_URL: '{{ tpl .Values.global.aweApplicationUrl $ }}'
     IAM_STAFF_KEYCLOAK_CLIENT_ID: "iam-staff-ui"
     IAM_STAFF_AUTH_OIDC_CLIENT_ID: "staff-portal"
-    IAM_STAFF_AUTH_PROVIDER_API_URL: 'http://{{ .Release.Name }}-iam-staff-portal-api'
+    IAM_STAFF_AUTH_PROVIDER_API_URL: 'http://{{ .Release.Name }}-iam-staff-api'
     IAM_STAFF_KEYCLOAK_ADMIN_URL: '{{ tpl .Values.global.keycloakBaseUrl $ }}'
     IAM_STAFF_KEYCLOAK_REALM: '{{ .Values.global.keycloakRealm }}'
+    IAM_STAFF_DEFAULT_PAGE_SIZE: 20
+    IAM_STAFF_DATA_DIR: '{{ .Values.dataMountPath }}'
+    IAM_PROVISION_KEYCLOAK_ADMIN_URL: '{{ tpl .Values.global.keycloakBaseUrl $ }}'
+    IAM_PROVISION_KEYCLOAK_ADMIN_CLIENT_ID: iam-provision
+    IAM_PROVISION_STAFF_REALM: '{{ .Values.global.keycloakRealm }}'
+    IAM_PROVISION_AGENT_REALM: '{{ .Values.global.agentKeycloakRealm }}'
+    IAM_PROVISION_BENEFICIARY_REALM: beneficiary
 
     # API specific middleware configs
     IAM_STAFF_CORS_ALLOW_ORIGINS: '{{ list (tpl .Values.global.registryApplicationUrl $) (tpl .Values.global.staffPortalDefaultRedirectUri $) (tpl .Values.global.iamStaffUiApplicationUrl $) | toJson }}'
@@ -224,6 +231,11 @@ iamStaffPortalApi:
       secretKeyRef:
         name: staff-portal
         key: client_secret
+    IAM_PROVISION_KEYCLOAK_ADMIN_CLIENT_SECRET:
+      secretKeyRef:
+        name: iam-provision
+        key: client_secret
+        optional: true
 
   startupProbe:
     enabled: true
@@ -297,7 +309,7 @@ iamAgentPortalApi:
   # `optional`. It simply cannot complete a login until the realm and client are
   # provisioned. Set to false for a deployment with no agent audience.
   enabled: true
-  nameOverride: iam-agent-portal-api
+  nameOverride: iam-agent-api
   hostname: 'agent-{{ tpl .Values.global.iamHostname $ }}'
   replicaCount: 1
 
@@ -316,8 +328,8 @@ iamAgentPortalApi:
     name: ""
 
   image:
-    repository: openg2p/iam-agent-portal-api
-    tag: "1.4.2"
+    repository: openg2p/iam-agent-api
+    tag: "1.5.0"
     pullPolicy: Always
 
   podSecurityContext:
@@ -367,10 +379,21 @@ iamAgentPortalApi:
     - id: 10
       userType: "agent"
       providerName: "Keycloak"
-      description: "Login with Keycloak"
+      description: "Agent portal (web)"
       realm: "agent"
       clientId: "agent-portal"
       clientSecret: "agent_portal_secret"
+      tokenEndpointAuthMethod: "client_secret_basic"
+      scope: "openid profile email"
+      enablePkce: true
+      active: true
+    - id: 11
+      userType: "agent"
+      providerName: "Keycloak"
+      description: "Agent app (mobile)"
+      realm: "agent"
+      clientId: "agent-app"
+      clientSecret: "agent_app_secret"
       tokenEndpointAuthMethod: "client_secret_basic"
       scope: "openid profile email"
       enablePkce: true
@@ -404,15 +427,7 @@ iamAgentPortalApi:
     IAM_AGENT_AUTH_COOKIE_HTTPONLY: true
     IAM_AGENT_AUTH_COOKIE_PATH: "/"
     IAM_AGENT_AUTH_COOKIE_DOMAIN: '{{ tpl .Values.global.authCookieDomain $ }}'
-    # The agent portal shares authCookieDomain with the staff portal, and the
-    # browser sends every cookie matching that domain to BOTH. Without distinct
-    # names the second login overwrites the first, and each portal's API then
-    # receives the other's tokens -- the ID token in particular, which is read
-    # from a cookie while the access token comes from the Authorization header.
-    # The receiving API cannot verify a token minted by the other realm and the
-    # request fails. Staff keeps the unprefixed names, so existing sessions and
-    # any client reading them are unaffected.
-    IAM_AGENT_AUTH_COOKIE_PREFIX: 'agent-'
+    IAM_AGENT_AUTH_COOKIE_PREFIX: ''
     IAM_AGENT_AUTH_COOKIE_MAX_AGE: '{{ .Values.global.authRefreshTokenTtlSeconds }}'
     IAM_AGENT_AUTH_COOKIE_SET_EXPIRES: true
     # The agent portal UI, not the staff one. This key was renamed from
@@ -427,9 +442,17 @@ iamAgentPortalApi:
     # (its global.agentKeycloakClientId), or an agent authorised here would be
     # unauthorised there.
     IAM_AGENT_KEYCLOAK_CLIENT_ID: "agent-portal"
-    IAM_AGENT_AUTH_PROVIDER_API_URL: 'http://{{ .Release.Name }}-iam-agent-portal-api'
+    IAM_AGENT_AUTH_PROVIDER_API_URL: 'http://{{ .Release.Name }}-iam-agent-api'
     IAM_AGENT_KEYCLOAK_ADMIN_URL: '{{ tpl .Values.global.keycloakBaseUrl $ }}'
     IAM_AGENT_KEYCLOAK_REALM: '{{ .Values.global.agentKeycloakRealm }}'
+    IAM_AGENT_AGENT_REALM: '{{ .Values.global.agentKeycloakRealm }}'
+    IAM_AGENT_AGENT_API_URL: 'http://{{ .Release.Name }}-iam-agent-api'
+    IAM_AGENT_DATA_DIR: '{{ .Values.dataMountPath }}'
+    IAM_PROVISION_KEYCLOAK_ADMIN_URL: '{{ tpl .Values.global.keycloakBaseUrl $ }}'
+    IAM_PROVISION_KEYCLOAK_ADMIN_CLIENT_ID: iam-provision
+    IAM_PROVISION_STAFF_REALM: '{{ .Values.global.keycloakRealm }}'
+    IAM_PROVISION_AGENT_REALM: '{{ .Values.global.agentKeycloakRealm }}'
+    IAM_PROVISION_BENEFICIARY_REALM: beneficiary
 
     # API specific middleware configs
     IAM_AGENT_CORS_ALLOW_ORIGINS: '{{ list (tpl .Values.global.agentPortalDefaultRedirectUri $) | toJson }}'
@@ -439,17 +462,26 @@ iamAgentPortalApi:
       secretKeyRef:
         name: '{{ tpl .Values.global.iamDBSecret $ }}'
         key: '{{ tpl .Values.global.iamDBUserPasswordKey $ }}'
-    # The agent client's secret, created in the agent realm (by keycloak-init on
-    # the commons layer; Secret name = clientId). `optional` so the chart still
-    # installs if the Job has not finished — login cannot complete until it has.
+    # Client secrets created by this chart's keycloak-init (Secret name = clientId).
+    # `optional` so the chart still installs if the Job has not finished.
     IAM_AGENT_DATA_CLIENT_SECRETS__AGENT_PORTAL_SECRET:
       secretKeyRef:
         name: agent-portal
         key: client_secret
         optional: true
+    IAM_AGENT_DATA_CLIENT_SECRETS__AGENT_APP_SECRET:
+      secretKeyRef:
+        name: agent-app
+        key: client_secret
+        optional: true
     IAM_AGENT_AUTH_OIDC_CLIENT_SECRET:
       secretKeyRef:
         name: agent-portal
+        key: client_secret
+        optional: true
+    IAM_PROVISION_KEYCLOAK_ADMIN_CLIENT_SECRET:
+      secretKeyRef:
+        name: iam-provision
         key: client_secret
         optional: true
 
@@ -501,9 +533,66 @@ iamAgentPortalApi:
       enabled: false
 
 # ---------------------------------------------------------------------------
-# keycloak-init — IAM OIDC client + iam.admin in the shared `staff` realm.
-# IAM is installed before registry; registry keycloak-init only maps
-# registry client roles onto this existing user (no password, no IAM client).
+# Celery — one image. The worker consumes iam_celery. Beat claims pending users.
+# ---------------------------------------------------------------------------
+iamCelery:
+  enabled: true
+  nameOverride: iam-celery
+  replicaCount: 1
+  image:
+    repository: openg2p/iam-celery
+    tag: "1.5.0"
+    pullPolicy: Always
+  postgresCheckerInit:
+    enabled: true
+    image:
+      repository: jbergknoff/postgresql-client
+      tag: latest
+      pullPolicy: IfNotPresent
+    command:
+      - 'sh'
+    args:
+      - '-c'
+      - 'until psql "postgresql://${IAM_CELERY_DB_USERNAME}:${IAM_CELERY_DB_PASSWORD}@${IAM_CELERY_DB_HOSTNAME}:${IAM_CELERY_DB_PORT}/${IAM_CELERY_DB_DBNAME}" -c "SELECT 1" > /dev/null 2>&1; do echo "Waiting for database ${IAM_CELERY_DB_DBNAME} to be ready..."; sleep 3; done'
+  envVars:
+    IAM_CELERY_DB_DRIVER: "postgresql+asyncpg"
+    IAM_CELERY_DB_HOSTNAME: '{{ .Values.global.postgresqlHost }}'
+    IAM_CELERY_DB_DBNAME: '{{ tpl .Values.global.iamDB $ }}'
+    IAM_CELERY_DB_PORT: '{{ .Values.global.iamDBPort }}'
+    IAM_CELERY_DB_USERNAME: '{{ tpl .Values.global.iamDBUser $ }}'
+    IAM_CELERY_CELERY_BROKER_URL: 'redis://{{ tpl .Values.global.redisInstallationName $ }}-master:6379/0'
+    IAM_CELERY_CELERY_BACKEND_URL: 'redis://{{ tpl .Values.global.redisInstallationName $ }}-master:6379/0'
+    IAM_CELERY_WORKER_QUEUE: iam_celery
+    IAM_CELERY_PROVISION_USERS_BEAT_SECONDS: 30
+    IAM_CELERY_PROVISION_USERS_BATCH_SIZE: 50
+    IAM_PROVISION_KEYCLOAK_ADMIN_URL: '{{ tpl .Values.global.keycloakBaseUrl $ }}'
+    IAM_PROVISION_KEYCLOAK_ADMIN_CLIENT_ID: iam-provision
+    IAM_PROVISION_STAFF_REALM: '{{ .Values.global.keycloakRealm }}'
+    IAM_PROVISION_AGENT_REALM: '{{ .Values.global.agentKeycloakRealm }}'
+    IAM_PROVISION_BENEFICIARY_REALM: beneficiary
+    CELERY_APP: 'openg2p_iam_celery_worker.main:celery_app'
+    CELERY_OPTS: 'worker --loglevel=info -Q iam_celery'
+  envVarsFrom:
+    IAM_CELERY_DB_PASSWORD:
+      secretKeyRef:
+        name: '{{ tpl .Values.global.iamDBSecret $ }}'
+        key: '{{ tpl .Values.global.iamDBUserPasswordKey $ }}'
+    IAM_PROVISION_KEYCLOAK_ADMIN_CLIENT_SECRET:
+      secretKeyRef:
+        name: iam-provision
+        key: client_secret
+        optional: true
+  worker:
+    replicaCount: 1
+  beat:
+    replicaCount: 1
+    envVars:
+      CELERY_APP: 'openg2p_iam_celery_beat.main:celery_app'
+      CELERY_OPTS: 'worker --beat --loglevel=info -Q celery --schedule=/tmp/celerybeat-schedule'
+
+# ---------------------------------------------------------------------------
+# keycloak-init — IAM clients/roles in existing `staff` and `agent` realms.
+# staff-portal itself is created by commons-services keycloak-init.
 # ---------------------------------------------------------------------------
 keycloak-init:
   enabled: true
@@ -527,6 +616,15 @@ keycloak-init:
           webOrigins: ["+"]
           clientRoles:
             - "IAM_ADMIN"
+        # Confidential service account used by Celery/API for Keycloak Admin REST
+        # in this realm (same client id + secret also exists in the agent realm).
+        - clientId: iam-provision
+          name: IAM Provisioning
+          description: Service-account client for IAM Keycloak provisioning (users, roles, groups, clients).
+          publicClient: false
+          serviceAccountsEnabled: true
+          redirectUris:
+            - "*"
       users:
         - username: iam.admin
           firstName: IAM
@@ -539,6 +637,63 @@ keycloak-init:
               - "IAM_ADMIN"
             realm-management:
               - "manage-clients"
+              - "manage-users"
+              - "view-clients"
+              - "view-users"
+        # Auto-created when iam-provision has serviceAccountsEnabled; grant admin roles.
+        - username: service-account-iam-provision
+          clientRoleMappings:
+            realm-management:
+              - "manage-clients"
+              - "manage-users"
+              - "manage-groups"
+              - "view-clients"
+              - "view-users"
+              - "view-groups"
+              - "query-clients"
+              - "query-users"
+              - "query-groups"
+    agent:
+      clients:
+        - clientId: agent-portal
+          name: Agent Portal
+          description: OIDC client for the agent web UI; holds AGENCY_ADMIN.
+          publicClient: false
+          redirectUris:
+            - 'https://{{ tpl .Values.iamAgentPortalApi.hostname $ }}/*'
+            - 'https://{{ tpl .Values.global.agentPortalHostname $ }}/*'
+            - 'https://{{ tpl .Values.iamAgentUi.hostname $ }}/*'
+          webOrigins: ["+"]
+          clientRoles:
+            - "AGENCY_ADMIN"
+        - clientId: agent-app
+          name: Agent App
+          description: OIDC client for the agent mobile app.
+          publicClient: false
+          redirectUris:
+            - "*"
+          webOrigins: ["+"]
+        # Same client id/secret as staff; Keycloak secret K8s name = clientId.
+        - clientId: iam-provision
+          name: IAM Provisioning
+          description: Service-account client for IAM Keycloak provisioning in the agent realm.
+          publicClient: false
+          serviceAccountsEnabled: true
+          redirectUris:
+            - "*"
+      users:
+        - username: service-account-iam-provision
+          clientRoleMappings:
+            realm-management:
+              - "manage-clients"
+              - "manage-users"
+              - "manage-groups"
+              - "view-clients"
+              - "view-users"
+              - "view-groups"
+              - "query-clients"
+              - "query-users"
+              - "query-groups"
 
 # ---------------------------------------------------------------------------
 # IAM Staff UI (Next.js BFF) — Applications / Login Providers admin
@@ -552,7 +707,7 @@ iamStaffUi:
 
   image:
     repository: openg2p/iam-staff-ui
-    tag: "1.4.2"
+    tag: "1.5.0"
     pullPolicy: Always
 
   containerPort: 3000
@@ -578,7 +733,131 @@ iamStaffUi:
     NODE_ENV: "production"
     BACKEND_API_URL: 'https://{{ tpl .Values.iamStaffPortalApi.hostname $ }}'
     MASTERDATA_API_URL: '{{ tpl .Values.global.masterDataApiUrl $ }}'
-    LOGIN_PROVIDER_ID: "1"
+    LOGIN_PROVIDER_ID: "staff-portal"
     APPLICATION_MNEMONIC: "iam-staff-ui"
     COOKIE_DOMAIN: '{{ tpl .Values.global.authCookieDomain $ }}'
     PAGE_SIZE: "10"
+
+# ---------------------------------------------------------------------------
+# IAM Agent UI — agency admin creates users and assigns roles
+# ---------------------------------------------------------------------------
+iamAgentUi:
+  enabled: true
+  nameOverride: iam-agent-ui
+  hostname: 'iam-agent-ui.{{ .Release.Namespace }}.openg2p.org'
+  replicaCount: 1
+
+  image:
+    repository: openg2p/iam-agent-ui
+    tag: "1.5.0"
+    pullPolicy: Always
+
+  containerPort: 3000
+
+  service:
+    type: ClusterIP
+    port: 80
+
+  istio:
+    enabled: true
+    virtualservice:
+      enabled: true
+      host: '{{ tpl .Values.iamAgentUi.hostname $ }}'
+      gateway: "internal"
+      destination: ""
+      destinationPort: '{{ .Values.iamAgentUi.service.port }}'
+      prefix: /
+      rewriteUri: ""
+
+  envVars:
+    HOSTNAME: "0.0.0.0"
+    PORT: "3000"
+    NODE_ENV: "production"
+    BACKEND_API_URL: 'https://{{ tpl .Values.iamAgentPortalApi.hostname $ }}'
+    LOGIN_PROVIDER_ID: "agent-portal"
+    APPLICATION_MNEMONIC: "agent-portal"
+    MASTERDATA_API_URL: '{{ tpl .Values.global.masterDataApiUrl $ }}'
+    COOKIE_DOMAIN: '{{ tpl .Values.global.authCookieDomain $ }}'
+
+# ---------------------------------------------------------------------------
+# IAM Partner API — signed agency, admin, and policy writes
+# ---------------------------------------------------------------------------
+iamPartnerApi:
+  enabled: true
+  nameOverride: iam-partner-api
+  hostname: 'iam-partner.{{ .Release.Namespace }}.openg2p.org'
+  replicaCount: 1
+  openapiRootPath: /
+
+  image:
+    repository: openg2p/iam-partner-api
+    tag: "1.5.0"
+    pullPolicy: Always
+
+  containerPort: 8000
+
+  service:
+    type: ClusterIP
+    port: 8000
+
+  istio:
+    enabled: true
+    virtualservice:
+      enabled: true
+      host: '{{ tpl .Values.iamPartnerApi.hostname $ }}'
+      gateway: "internal"
+      destination: ""
+      destinationPort: '{{ .Values.iamPartnerApi.service.port }}'
+      prefix: /
+      rewriteUri: ""
+
+  envVars:
+    IAM_PARTNER_DB_DRIVER: "postgresql+asyncpg"
+    IAM_PARTNER_DB_HOSTNAME: '{{ .Values.global.postgresqlHost }}'
+    IAM_PARTNER_DB_DBNAME: '{{ tpl .Values.global.iamDB $ }}'
+    IAM_PARTNER_DB_PORT: '{{ .Values.global.iamDBPort }}'
+    IAM_PARTNER_DB_USERNAME: '{{ tpl .Values.global.iamDBUser $ }}'
+    IAM_PARTNER_OPENAPI_ROOT_PATH: '{{ .Values.openapiRootPath }}'
+    IAM_PARTNER_SIGNATURE_VALIDATION_ENABLED: false
+    IAM_PARTNER_CRYPTO_BACKEND: partner-mgmt
+    IAM_PARTNER_PARTNER_MGMT_API_URL: 'http://commons-services-pm-partner-api'
+    IAM_PARTNER_CRYPTO_ALLOWED_ALGORITHMS: "RS256,EdDSA,ES256"
+
+  envVarsFrom:
+    IAM_PARTNER_DB_PASSWORD:
+      secretKeyRef:
+        name: '{{ tpl .Values.global.iamDBSecret $ }}'
+        key: '{{ tpl .Values.global.iamDBUserPasswordKey $ }}'
+
+  startupProbe:
+    enabled: true
+    httpGet:
+      path: /ping
+      port: http
+    initialDelaySeconds: 0
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 30
+    successThreshold: 1
+
+  livenessProbe:
+    enabled: true
+    httpGet:
+      path: /ping
+      port: http
+    initialDelaySeconds: 20
+    periodSeconds: 30
+    timeoutSeconds: 5
+    failureThreshold: 6
+    successThreshold: 1
+
+  readinessProbe:
+    enabled: true
+    httpGet:
+      path: /ping
+      port: http
+    initialDelaySeconds: 0
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 6
+    successThreshold: 1
