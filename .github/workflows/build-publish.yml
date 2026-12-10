@@ -81,6 +81,18 @@ jobs:
             ]
           },
           {
+            "name": "iam-celery",
+            "repo": "openg2p/iam-celery",
+            "dockerfile": "docker/iam-celery/Dockerfile",
+            "pins": [
+              {
+                "arg": "FASTAPI_COMMON_REF",
+                "repo": "https://github.com/openg2p/openg2p-fastapi-common",
+                "ref": "develop"
+              }
+            ]
+          },
+          {
             "name": "iam-staff-ui",
             "repo": "openg2p/iam-staff-ui",
             "dockerfile": "docker/iam-staff-ui/Dockerfile",
@@ -97,7 +109,7 @@ jobs:
       chart-path: deployments/charts/openg2p-iam-service
 
       chart-image-paths: |
-        [".iamStaffPortalApi.image.tag", ".iamAgentPortalApi.image.tag", ".iamPartnerApi.image.tag", ".iamStaffUi.image.tag", ".iamAgentUi.image.tag"]
+        [".iamStaffPortalApi.image.tag", ".iamAgentPortalApi.image.tag", ".iamPartnerApi.image.tag", ".iamCelery.image.tag", ".iamStaffUi.image.tag", ".iamAgentUi.image.tag"]
 
       packaging-ref: v1
 
