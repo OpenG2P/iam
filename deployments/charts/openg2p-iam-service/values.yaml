@@ -645,6 +645,12 @@ keycloak-init:
               - "manage-users"
               - "view-clients"
               - "view-users"
+        # The staff realm's super admin (created by Commons Base) opens the IAM
+        # tile too, as with every other service's admin role. Role mapping only.
+        - username: admin
+          clientRoleMappings:
+            '{{ tpl .Values.global.iamStaffUiClientId $ }}':
+              - "IAM_ADMIN"
         # Auto-created when iam-provision has serviceAccountsEnabled; grant admin roles.
         - username: service-account-iam-provision
           clientRoleMappings:
