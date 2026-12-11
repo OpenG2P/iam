@@ -128,6 +128,7 @@ class AuthService(BaseService):
             return {
                 "redirect_uri": auth_transaction.redirect_uri,
                 "token_response": token_response,
+                "login_provider": login_provider,
             }
 
         login_provider_id, redirect_uri = LegacyStateResolver.resolve(state_value)
@@ -148,13 +149,17 @@ class AuthService(BaseService):
         return {
             "redirect_uri": redirect_uri,
             "token_response": token_response,
+            "login_provider": login_provider,
         }
 
     def store_refresh_token(
         self,
         *,
         token_response: dict,
-    ) -> RefreshTokenRecord:
+        login_provider=None,
+    ) -> RefreshTokenRecord | None:
+        if login_provider is not None and not login_provider.refresh_token_enabled:
+            return None
         if not token_response.get("refresh_token"):
             raise UnauthorizedError("G2P-AUT-401", "Missing refresh_token in token response.")
         session_id = oidc_session_id_from_token_response(token_response)
@@ -176,7 +181,7 @@ class AuthService(BaseService):
             return None
 
         login_provider = await self.provider_repository.get_by_iss(stored_refresh_token.issuer)
-        if not login_provider:
+        if not login_provider or not login_provider.refresh_token_enabled:
             self._refresh_token_store.delete(session_id)
             return None
 

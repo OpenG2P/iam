@@ -47,5 +47,8 @@ async def test_oauth_callback_sets_cookies_and_redirects(controller):
         state_value="abc",
         code="def",
     )
-    controller.auth_service.store_refresh_token.assert_called_once_with(token_response=token_response)
+    controller.auth_service.store_refresh_token.assert_called_once_with(
+        token_response=token_response,
+        login_provider=None,
+    )
     set_cookies.assert_called_once()

@@ -109,7 +109,7 @@ jobs:
       chart-path: deployments/charts/openg2p-iam-service
 
       chart-image-paths: |
-        [".iamStaffPortalApi.image.tag", ".iamAgentPortalApi.image.tag", ".iamPartnerApi.image.tag", ".iamCelery.image.tag", ".iamStaffUi.image.tag", ".iamAgentUi.image.tag"]
+        [".iamStaffPortalApi.image.tag", ".iamAgentPortalApi.image.tag", ".iamBeneApi.image.tag", ".iamPartnerApi.image.tag", ".iamCelery.image.tag", ".iamStaffUi.image.tag", ".iamAgentUi.image.tag"]
 
       packaging-ref: v1
 

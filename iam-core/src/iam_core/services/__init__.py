@@ -1,3 +1,4 @@
+from .beneficiary_profile_store import BeneficiaryProfileStore
 from .auth_transaction_store import AuthTransactionStore
 from .auth_service import AuthService
 from .provider_repository import ProviderRepository

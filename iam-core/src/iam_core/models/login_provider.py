@@ -53,6 +53,10 @@ class LoginProvider(BaseORMModelWithTimes):
     jwt_assertion_aud: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     scope: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     enable_pkce: Mapped[Optional[bool]] = mapped_column(Boolean(), nullable=True)
+    # Keycloak issues refresh tokens. eSignet does not, so that provider row is false.
+    refresh_token_enabled: Mapped[bool] = mapped_column(
+        Boolean(), nullable=False, default=True, server_default="true"
+    )
     extra_authorize_params: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     issuer: Mapped[str] = mapped_column(String, nullable=False)  # Canonical OIDC issuer URL
     audiences: Mapped[Optional[str]] = mapped_column(

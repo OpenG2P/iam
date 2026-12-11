@@ -144,7 +144,14 @@ class AuthController(BaseController):
             state_value=request.query_params.get("state"),
             code=request.query_params.get("code"),
         )
-        refresh_token = self.auth_service.store_refresh_token(token_response=result["token_response"])
+        refresh_token = self.auth_service.store_refresh_token(
+            token_response=result["token_response"],
+            login_provider=result.get("login_provider"),
+        )
         response = RedirectResponse(result["redirect_uri"])
-        set_auth_cookies(response, result["token_response"], session_id=refresh_token.session_id)
+        set_auth_cookies(
+            response,
+            result["token_response"],
+            session_id=refresh_token.session_id if refresh_token else None,
+        )
         return response
