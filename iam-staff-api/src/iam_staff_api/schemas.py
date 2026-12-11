@@ -272,6 +272,7 @@ class LoginProviderData(BaseModel):
     adapter_name: Optional[str] = None
     scope: Optional[str] = None
     enable_pkce: Optional[bool] = None
+    refresh_token_enabled: bool = True
     extra_authorize_params: Optional[str] = None
     jwt_assertion_aud: Optional[str] = None
     audiences: Optional[str] = None
@@ -302,6 +303,7 @@ class LoginProviderCreatePayload(BaseModel):
     adapter_name: Optional[str] = None
     scope: Optional[str] = None
     enable_pkce: Optional[bool] = None
+    refresh_token_enabled: bool = True
     extra_authorize_params: Optional[str] = None
     jwt_assertion_aud: Optional[str] = None
     audiences: Optional[str] = None
@@ -328,6 +330,7 @@ class LoginProviderUpdatePayload(BaseModel):
     adapter_name: Optional[str] = None
     scope: Optional[str] = None
     enable_pkce: Optional[bool] = None
+    refresh_token_enabled: Optional[bool] = None
     extra_authorize_params: Optional[str] = None
     jwt_assertion_aud: Optional[str] = None
     audiences: Optional[str] = None
