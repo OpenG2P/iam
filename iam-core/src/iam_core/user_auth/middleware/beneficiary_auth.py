@@ -4,8 +4,8 @@ from fastapi import Request
 from openg2p_fastapi_common.errors.http_exceptions import UnauthorizedError
 
 from iam_core.models.enum import ApplicationType
-from iam_core.services.beneficiary_profile_store import (
-    BeneficiaryProfileStore,
+from iam_core.services.beneficiary_profile_store import BeneficiaryProfileStore
+from iam_core.user_auth.helpers.beneficiary_profile_helper import (
     fetch_esignet_userinfo,
     profile_from_userinfo,
 )
