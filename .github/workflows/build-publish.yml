@@ -40,7 +40,7 @@ jobs:
               {
                 "arg": "FASTAPI_COMMON_REF",
                 "repo": "https://github.com/openg2p/openg2p-fastapi-common",
-                "ref": "develop"
+                "ref": "1.4.0^{}"
               }
             ]
           },
@@ -52,7 +52,7 @@ jobs:
               {
                 "arg": "FASTAPI_COMMON_REF",
                 "repo": "https://github.com/openg2p/openg2p-fastapi-common",
-                "ref": "develop"
+                "ref": "1.4.0^{}"
               }
             ]
           },
@@ -64,7 +64,7 @@ jobs:
               {
                 "arg": "FASTAPI_COMMON_REF",
                 "repo": "https://github.com/openg2p/openg2p-fastapi-common",
-                "ref": "develop"
+                "ref": "1.4.0^{}"
               }
             ]
           },
@@ -76,7 +76,7 @@ jobs:
               {
                 "arg": "FASTAPI_COMMON_REF",
                 "repo": "https://github.com/openg2p/openg2p-fastapi-common",
-                "ref": "develop"
+                "ref": "1.4.0^{}"
               }
             ]
           },
@@ -88,7 +88,7 @@ jobs:
               {
                 "arg": "FASTAPI_COMMON_REF",
                 "repo": "https://github.com/openg2p/openg2p-fastapi-common",
-                "ref": "develop"
+                "ref": "1.4.0^{}"
               }
             ]
           },
