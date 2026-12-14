@@ -19,7 +19,7 @@ const AUTH_METHODS = [
 ] as const;
 
 interface LoginProviderForm {
-  application_type: string;
+  user_type: string;
   provider_name: string;
   description: string;
   client_id: string;
@@ -53,7 +53,7 @@ interface LoginProviderModalProps {
 }
 
 const emptyForm: LoginProviderForm = {
-  application_type: "staff",
+  user_type: "staff",
   provider_name: "",
   description: "",
   client_id: "",
@@ -92,13 +92,13 @@ export default function LoginProviderModal({
       <form onSubmit={onSave}>
         <div className="grid grid-cols-2 gap-4">
           <SelectField
-            label={t("applicationType")}
-            value={form.application_type}
-            onChange={(value) => onChange("application_type", value)}
+            label={t("userType")}
+            value={form.user_type}
+            onChange={(value) => onChange("user_type", value)}
             options={[
               { value: "staff", label: "staff" },
               { value: "agent", label: "agent" },
-              { value: "beneficiary", label: "beneficiary" },
+              { value: "bene", label: "bene" },
             ]}
             required
           />

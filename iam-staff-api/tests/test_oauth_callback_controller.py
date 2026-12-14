@@ -5,12 +5,12 @@ import pytest
 
 from starlette.requests import Request
 from iam_core.controllers.auth import AuthController
-from iam_core.models.enum import ApplicationType
+from iam_core.models.enum import UserType
 
 
 @pytest.fixture
 def controller():
-    return AuthController(ApplicationType.STAFF.value)
+    return AuthController(UserType.staff.value)
 
 
 @pytest.mark.asyncio

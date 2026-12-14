@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useFetch } from "@/shared/hooks/useFetch";
 import type { Application } from "@/features/application/types";
 
-/** Staff applications flagged is_registry (for AGC_/register pickers). */
+/** Staff registry applications. Registers load from these; the policy is stored on the agent twin. */
 export function useRegistryApplications(enabled = true) {
   const { execute } = useFetch();
   const [registries, setRegistries] = useState<Application[]>([]);
@@ -26,7 +26,10 @@ export function useRegistryApplications(enabled = true) {
         body: JSON.stringify({
           current_page: 1,
           page_size: 100,
-          request_payload: { application_type: "staff", is_registry: true },
+          request_payload: {
+            user_type: "staff",
+            application_type: ["SPA-Registry", "IB-Registry", "Domain-Registry"],
+          },
         }),
       });
       if (current !== seq.current) return;

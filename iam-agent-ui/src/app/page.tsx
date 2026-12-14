@@ -172,7 +172,7 @@ export default function UsersPage() {
     () => registries.find((item) => String(item.id) === String(registryAppId)),
     [registries, registryAppId],
   );
-  const registerApiUrl = selectedRegistry?.agent_api_url || null;
+  const registerApiUrl = selectedRegistry?.api_url || null;
   const { registers, loading: registersLoading } = useAllRegister(registerApiUrl, 1, 100);
 
   const agencyPolicies = useMemo(
@@ -491,7 +491,7 @@ export default function UsersPage() {
             )}
             <button
               type="button"
-              className="rounded-[10px] bg-(--color-accent) px-4 py-2 text-[16px] font-medium text-black transition-colors duration-150 hover:bg-(--color-accent-hover) disabled:opacity-50 cursor-pointer"
+              className="rounded-[10px] bg-(--color-accent) inline-flex items-center gap-2 px-4 py-2 text-[16px] font-medium text-black transition-colors duration-150 cursor-pointer hover:bg-(--color-accent-hover) disabled:opacity-50"
               disabled={!canListAgentPolicies}
               onClick={() =>
                 router.push(
@@ -501,6 +501,7 @@ export default function UsersPage() {
                 )
               }
             >
+              <Plus size={18} strokeWidth={3} aria-hidden />
               {t("add")}
             </button>
           </div>

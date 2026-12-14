@@ -14,18 +14,18 @@ from sqlalchemy import Boolean, Enum as SAEnum, Integer, LargeBinary, String, se
 from sqlalchemy.orm import Mapped, mapped_column
 
 from ..schemas import TokenEndpointAuthMethod
-from .enum import ApplicationType
+from .enum import UserType
 
 
 class LoginProvider(BaseORMModelWithTimes):
     __tablename__ = "login_providers"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    application_type: Mapped[str] = mapped_column(
+    user_type: Mapped[str] = mapped_column(
         String,
         nullable=False,
-        default=ApplicationType.STAFF.value,
-        server_default=ApplicationType.STAFF.value,
+        default=UserType.staff.value,
+        server_default=UserType.staff.value,
     )
     provider_name: Mapped[str] = mapped_column(String, nullable=False)
     description: Mapped[Optional[str]] = mapped_column(String, nullable=True)

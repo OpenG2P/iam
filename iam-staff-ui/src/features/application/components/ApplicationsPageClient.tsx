@@ -80,7 +80,9 @@ export default function ApplicationsPageClient({
           body: JSON.stringify({
             current_page: p,
             page_size: pageSize,
-            request_payload: { application_type: kind },
+            request_payload: isAgent
+              ? { user_type: "agent" }
+              : { user_type: "staff" },
           }),
         });
         if (seq !== loadSeq.current) return;
@@ -117,7 +119,7 @@ export default function ApplicationsPageClient({
         }
       }
     },
-    [execute, pageSize, kind],
+    [execute, pageSize, isAgent],
   );
 
   useEffect(() => {

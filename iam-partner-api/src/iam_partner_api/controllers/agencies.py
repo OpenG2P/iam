@@ -6,7 +6,7 @@ from openg2p_fastapi_common.controller import BaseController
 from openg2p_fastapi_common.errors.http_exceptions import BadRequestError
 
 from iam_core.helpers.agency import admin_keycloak_clients
-from iam_core.models.enum import ApplicationType, SyncStatus
+from iam_core.models.enum import Realm, SyncStatus
 from iam_core.services.agency_service import AgencyService
 from iam_core.services.data_policy_service import DataPolicyService
 from iam_core.services.user_service import UserService
@@ -67,7 +67,7 @@ class PartnerAgenciesController(BaseController):
             )
             user = await self._users.create_user(
                 session,
-                realm=ApplicationType.AGENT.value,
+                realm=Realm.AGENT.value,
                 email=body.email,
                 first_name=body.first_name,
                 last_name=body.last_name,
@@ -80,5 +80,5 @@ class PartnerAgenciesController(BaseController):
         return CreateAgencyAdminResponse(
             id=user_id,
             agency_id=body.agency_id,
-            sync_status="pending",
+            sync_status="PENDING",
         )

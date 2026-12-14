@@ -64,8 +64,8 @@ export default function DataPoliciesTab({
     () => registries.find((item) => String(item.id) === String(selectedRegistryAppId)),
     [registries, selectedRegistryAppId],
   );
-  // Staff portal always reads registers from the registry staff API.
-  const registerApiUrl = isAgency ? selectedRegistry?.staff_api_url : apiUrl;
+  // Agency policies load registers from the staff registry API. The saved id is the agent application.
+  const registerApiUrl = isAgency ? selectedRegistry?.api_url : apiUrl;
 
   // Update URL when selections change
   const updateUrl = (policyTarget: string, registerId: string, registryAppId: string) => {

@@ -9,12 +9,12 @@ from openg2p_fastapi_common.errors.http_exceptions import InternalServerError, U
 from helpers import make_auth, make_request
 from iam_core.schemas import AuthPrincipal
 from iam_core.controllers.auth import AuthController
-from iam_core.models.enum import ApplicationType
+from iam_core.models.enum import UserType
 
 
 @pytest.fixture
 def controller():
-    return AuthController(ApplicationType.STAFF.value)
+    return AuthController(UserType.staff.value)
 
 
 @pytest.mark.asyncio

@@ -36,13 +36,13 @@ export default function LoginProviderForm({
     <form onSubmit={onSave}>
       <div className="grid grid-cols-2 gap-4">
         <SelectField
-          label={t("applicationType")}
-          value={form.application_type}
-          onChange={(value) => onChange("application_type", value)}
+          label={t("userType")}
+          value={form.user_type}
+          onChange={(value) => onChange("user_type", value)}
           options={[
             { value: "staff", label: "staff" },
             { value: "agent", label: "agent" },
-            { value: "beneficiary", label: "beneficiary" },
+            { value: "bene", label: "bene" },
           ]}
           disabled={!canEdit || saving}
           required

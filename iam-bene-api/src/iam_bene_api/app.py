@@ -9,6 +9,7 @@ from iam_core.models import LoginProvider
 from iam_core.user_auth.app import Initializer as AuthInitializer
 from iam_core.user_auth.middleware import BeneficiaryAuthMiddleware
 
+from .controllers.applications import ApplicationsController
 from .controllers.auth_controller import AuthController
 
 
@@ -19,6 +20,7 @@ class Initializer(AuthInitializer):
         self.return_app().add_middleware(BeneficiaryAuthMiddleware)
 
         AuthController().post_init()
+        ApplicationsController().post_init()
 
     def migrate_database(self, args):
         super().migrate_database(args)

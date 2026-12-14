@@ -6,7 +6,7 @@ _config = Settings.get_config()
 
 from iam_core.controllers import AccessController, AuthController, IdentityProviderController
 from iam_core.helpers.migration_lock import migrate_locked
-from iam_core.models.enum import ApplicationType
+from iam_core.models.enum import UserType
 from iam_core.services.data_policy_service import DataPolicyService
 from iam_core.user_auth.app import Initializer as AuthInitializer
 from iam_core.user_auth.helpers.data_policy_role_helper import AGC_ROLE_PREFIX, AGT_ROLE_PREFIX
@@ -15,6 +15,7 @@ from iam_core.user_auth.middleware.data_policy import DataPolicyMiddleware
 from iam_core.user_auth.middleware.resolve_permissions import ResolvePermissionMiddleware
 
 from .helpers.token import AgentTokenMiddleware
+from .controllers.applications import ApplicationsController
 from .controllers.policies import PoliciesController
 from .controllers.users import UsersController
 from .data import DataLoader
@@ -72,9 +73,10 @@ class Initializer(AuthInitializer):
         )
 
         DataPolicyService()
-        AuthController(ApplicationType.AGENT.value).post_init()
-        IdentityProviderController(ApplicationType.AGENT.value).post_init()
+        AuthController([UserType.agent.value]).post_init()
+        IdentityProviderController([UserType.agent.value]).post_init()
         UsersController().post_init()
+        ApplicationsController().post_init()
         PoliciesController().post_init()
         AccessController().post_init()
 

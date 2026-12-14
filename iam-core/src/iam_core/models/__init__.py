@@ -1,6 +1,6 @@
 from .data_policy import DataPolicy
 from .user import User
-from .enum import ApplicationType, DataPolicyTypeEnum, PolicyTargetEnum, SyncStatus
+from .enum import ApplicationType, DataPolicyTypeEnum, PolicyTargetEnum, Realm, SyncStatus, UserType
 from .login_provider import LoginProvider
 from .application import Application
 from .application_permission import ApplicationPermission

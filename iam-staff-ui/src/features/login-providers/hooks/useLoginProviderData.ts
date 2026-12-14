@@ -11,7 +11,7 @@ export function useLoginProviderData(providerId: number) {
   const [error, setError] = useState<string | null>(null);
   const loadSeq = useRef(0);
   const [form, setForm] = useState<LoginProviderForm>({
-    application_type: "staff",
+    user_type: "staff",
     provider_name: "",
     description: "",
     client_id: "",
@@ -61,7 +61,7 @@ export function useLoginProviderData(providerId: number) {
       }
       setProvider(data);
       setForm({
-        application_type: data?.application_type || "staff",
+        user_type: data?.user_type || "staff",
         provider_name: data?.provider_name || "",
         description: data?.description || "",
         client_id: data?.client_id || "",
@@ -107,7 +107,7 @@ export function useLoginProviderData(providerId: number) {
       try {
         const payload: Record<string, unknown> = {
           id: providerId,
-          application_type: currentForm.application_type || "staff",
+          user_type: currentForm.user_type || "staff",
           provider_name: currentForm.provider_name.trim(),
           description: currentForm.description || null,
           client_id: currentForm.client_id.trim(),

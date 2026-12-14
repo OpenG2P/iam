@@ -6,7 +6,14 @@ from openg2p_fastapi_common.service import BaseService
 from sqlalchemy import select
 from ..helpers.query_helper import dt_iso, paginate
 from iam_core.models import Application
-from iam_core.models.enum import ApplicationType, SyncAction, SyncStatus
+from iam_core.models.enum import (
+    AGENT_USER_TYPES,
+    REGISTRY_APPLICATION_TYPES,
+    ApplicationType,
+    SyncAction,
+    SyncStatus,
+    UserType,
+)
 from ..schemas import (
     ApplicationCreatePayload,
     ApplicationData,
@@ -17,17 +24,27 @@ from ..schemas import (
 )
 
 
+def _application_types(value: str | list[str] | None) -> list[str]:
+    if value is None:
+        return []
+    if isinstance(value, str):
+        cleaned = value.strip()
+        return [cleaned] if cleaned else []
+    return [item.strip() for item in value if item and item.strip()]
+
+
 class ApplicationsService(BaseService):
     def _to_data(self, app: Application) -> ApplicationData:
         return ApplicationData(
             id=app.id,
             application_mnemonic=app.application_mnemonic,
+            user_type=app.user_type,
             application_type=app.application_type,
             application_description=app.application_description,
             application_url=app.application_url,
             is_registry=bool(app.is_registry),
-            staff_api_url=app.staff_api_url,
-            agent_api_url=app.agent_api_url,
+            api_url=app.api_url,
+            agent_application_mnemonic=app.agent_application_mnemonic,
             icon_base64=app.icon_base64,
             width=app.width,
             order=app.order,
@@ -45,23 +62,32 @@ class ApplicationsService(BaseService):
         self,
         page: int,
         page_size: int,
-        application_type: str | None = None,
-        is_registry: bool | None = None,
+        user_type: str | None = None,
+        application_type: str | list[str] | None = None,
     ) -> tuple[list[ApplicationData], int]:
         async_session = get_async_session_maker()
         async with async_session() as session:
-            resolved_type = application_type or ApplicationType.STAFF.value
-            stmt = select(Application).where(Application.application_type == resolved_type)
-            # Agencies: include inactive so Active/Inactive soft-delete toggle works both ways.
-            # Staff applications: active-only list (status column removed from UI).
-            if resolved_type != ApplicationType.AGENT.value:
+            stmt = select(Application)
+            if user_type:
+                cleaned_user_type = user_type.strip()
+                if cleaned_user_type not in {item.value for item in UserType}:
+                    raise BadRequestError(message="user_type must be staff, agent, or bene")
+                stmt = stmt.where(Application.user_type == cleaned_user_type)
+            product_types = _application_types(application_type)
+            if product_types:
+                allowed = {item.value for item in ApplicationType}
+                unknown = [item for item in product_types if item not in allowed]
+                if unknown:
+                    raise BadRequestError(
+                        message="application_type must be SPA-Registry, IB-Registry, Domain-Registry, PBMS, or Bridge"
+                    )
+                stmt = stmt.where(Application.application_type.in_(product_types))
+            # Agency list is an agent user type that is not a registry product.
+            listing_agencies = not product_types and user_type in AGENT_USER_TYPES
+            if listing_agencies:
+                stmt = stmt.where(Application.application_type.notin_(tuple(REGISTRY_APPLICATION_TYPES)))
+            if not listing_agencies:
                 stmt = stmt.where(Application.active.is_(True))
-            if is_registry is not None:
-                stmt = stmt.where(Application.is_registry.is_(is_registry))
-            # stmt = select(Application).where(
-            #     Application.application_type == (application_type or ApplicationType.STAFF.value),
-            #     Application.active.is_(True),
-            # )
             stmt = stmt.order_by(
                 Application.created_at.desc().nullslast(),
                 Application.id.desc(),
@@ -76,7 +102,7 @@ class ApplicationsService(BaseService):
             if app is None:
                 raise NotFoundError(message="Application not found")
             # Allow inactive agencies so soft-deleted rows remain openable from the list.
-            if not app.active and app.application_type != ApplicationType.AGENT.value:
+            if not app.active and not app.is_agency:
                 raise NotFoundError(message="Application not found")
             # if app is None or not app.active:
             #     raise NotFoundError(message="Application not found")
@@ -86,10 +112,15 @@ class ApplicationsService(BaseService):
         mnemonic = payload.application_mnemonic.strip()
         if not mnemonic:
             raise BadRequestError(message="application_mnemonic is required")
-        application_type = (payload.application_type or ApplicationType.STAFF.value).strip()
-        if application_type not in {ApplicationType.STAFF.value, ApplicationType.AGENT.value}:
-            raise BadRequestError(message="application_type must be staff or agent")
-        is_agent = application_type == ApplicationType.AGENT.value
+        user_type = (payload.user_type or UserType.staff.value).strip()
+        application_type = (payload.application_type or "").strip()
+        if user_type not in {item.value for item in UserType}:
+            raise BadRequestError(message="user_type must be staff, agent, or bene")
+        if application_type not in {item.value for item in ApplicationType}:
+            raise BadRequestError(
+                message="application_type must be SPA-Registry, IB-Registry, Domain-Registry, PBMS, or Bridge"
+            )
+        is_agent = user_type == UserType.agent.value
 
         async_session = get_async_session_maker()
         async with async_session() as session:
@@ -107,12 +138,11 @@ class ApplicationsService(BaseService):
 
             app = Application(
                 application_mnemonic=mnemonic,
+                user_type=user_type,
                 application_type=application_type,
                 application_description=payload.application_description,
                 application_url=payload.application_url,
-                is_registry=bool(payload.is_registry) if not is_agent else False,
-                staff_api_url=payload.staff_api_url,
-                agent_api_url=payload.agent_api_url,
+                api_url=payload.api_url,
                 icon_base64=payload.icon_base64,
                 order=payload.order,
                 width=payload.width,
@@ -136,19 +166,41 @@ class ApplicationsService(BaseService):
                 raise BadRequestError(
                     message="Self-registered applications cannot be edited from the staff UI"
                 )
+            updates = payload.model_dump(exclude_unset=True)
             for field in (
                 "application_description",
                 "application_url",
-                "is_registry",
-                "staff_api_url",
-                "agent_api_url",
+                "api_url",
                 # "icon_base64",  # icon changes disabled from staff UI
                 "order",
                 "width",
             ):
-                value = getattr(payload, field)
-                if value is not None:
-                    setattr(app, field, value)
+                if field in updates and updates[field] is not None:
+                    setattr(app, field, updates[field])
+            if "agent_application_mnemonic" in updates:
+                linked_mnemonic = (updates["agent_application_mnemonic"] or "").strip() or None
+                if linked_mnemonic is not None:
+                    if app.user_type != UserType.staff.value or not app.is_registry:
+                        raise BadRequestError(
+                            message="Only a staff registry application can link an agent application"
+                        )
+                    linked = (
+                        (
+                            await session.execute(
+                                select(Application).where(Application.application_mnemonic == linked_mnemonic)
+                            )
+                        )
+                        .scalars()
+                        .first()
+                    )
+                    if (
+                        linked is None
+                        or linked.user_type not in AGENT_USER_TYPES
+                        or not linked.is_registry
+                        or not linked.active
+                    ):
+                        raise BadRequestError(message="Linked application must be an active agent registry")
+                app.agent_application_mnemonic = linked_mnemonic
             await session.commit()
             await session.refresh(app)
             return self._to_data(app)
@@ -164,7 +216,7 @@ class ApplicationsService(BaseService):
             if app is None:
                 raise NotFoundError(message="Application not found")
             # Agencies only — staff applications do not soft-delete via this path.
-            if app.application_type != ApplicationType.AGENT.value:
+            if not app.is_agency:
                 raise BadRequestError(message="Only agencies can be soft-deleted this way")
             app.active = bool(payload.active)
             await session.commit()

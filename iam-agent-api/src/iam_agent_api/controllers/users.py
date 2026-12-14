@@ -12,8 +12,8 @@ from iam_core.helpers.agency import (
     AGENT_PORTAL_CLIENT,
     merge_agency_client_roles,
 )
-from iam_core.models.application import Application
-from iam_core.models.enum import ApplicationType, SyncAction, SyncStatus
+from iam_core.models.application import Application, agency_row, agent_registry_row
+from iam_core.models.enum import AGENT_USER_TYPES, Realm, SyncAction, SyncStatus
 from iam_core.models.role import Role
 from iam_core.models.user import User
 from iam_core.schemas.data_policy import DataPolicyType
@@ -114,7 +114,7 @@ class UsersController(BaseController):
             agency = await session.scalar(
                 select(Application).where(
                     Application.application_mnemonic == agency_id,
-                    Application.application_type == ApplicationType.AGENT.value,
+                    agency_row(),
                     Application.active.is_(True),
                 )
             )
@@ -123,13 +123,12 @@ class UsersController(BaseController):
         return AgencyResponse(
             agency_id=agency.application_mnemonic,
             name=agency.application_description,
-            staff_api_url=agency.staff_api_url,
-            agent_api_url=agency.agent_api_url,
+            api_url=agency.api_url,
         )
 
     @requires_auth
     async def list_registries(self, request: Request) -> RegistryApplicationsResponse:
-        """Staff applications flagged is_registry — for AGT_ register pickers."""
+        """Agent registry applications — for AGT_ register pickers."""
         require_agency_admin(request)
         session_maker = get_async_session_maker()
         async with session_maker() as session:
@@ -139,8 +138,7 @@ class UsersController(BaseController):
                         select(Application)
                         .where(
                             Application.active.is_(True),
-                            Application.application_type == ApplicationType.STAFF.value,
-                            Application.is_registry.is_(True),
+                            agent_registry_row(),
                         )
                         .order_by(
                             Application.order.asc().nullslast(),
@@ -157,8 +155,7 @@ class UsersController(BaseController):
                     id=app.id,
                     application_mnemonic=app.application_mnemonic,
                     application_description=app.application_description,
-                    staff_api_url=app.staff_api_url,
-                    agent_api_url=app.agent_api_url,
+                    api_url=app.api_url,
                 )
                 for app in apps
             ]
@@ -293,7 +290,7 @@ class UsersController(BaseController):
             application = await session.scalar(
                 select(Application).where(
                     Application.application_mnemonic == agency_id,
-                    Application.application_type == ApplicationType.AGENT.value,
+                    agency_row(),
                     Application.active.is_(True),
                 )
             )
@@ -308,9 +305,8 @@ class UsersController(BaseController):
                 registry_application_id = await session.scalar(
                     select(Application.id).where(
                         Application.application_mnemonic == body.registry_client_id.strip(),
-                        Application.application_type == ApplicationType.STAFF.value,
                         Application.active.is_(True),
-                        Application.is_registry.is_(True),
+                        agent_registry_row(),
                     )
                 )
                 if registry_application_id is None:
@@ -319,7 +315,7 @@ class UsersController(BaseController):
                 registry_app = await session.get(Application, registry_application_id)
                 if (
                     registry_app is None
-                    or registry_app.application_type != ApplicationType.STAFF.value
+                    or registry_app.user_type not in AGENT_USER_TYPES
                     or not registry_app.is_registry
                     or not registry_app.active
                 ):
@@ -380,7 +376,7 @@ class UsersController(BaseController):
             application = await session.scalar(
                 select(Application).where(
                     Application.application_mnemonic == agency_id,
-                    Application.application_type == ApplicationType.AGENT.value,
+                    agency_row(),
                     Application.active.is_(True),
                 )
             )
@@ -414,7 +410,7 @@ class UsersController(BaseController):
             roles = self._with_inherited_agc(roles, await self._agc_policy_roles(session, agency_id))
             user = await self._service.create_user(
                 session,
-                realm=ApplicationType.AGENT.value,
+                realm=Realm.AGENT.value,
                 email=body.email,
                 first_name=body.first_name,
                 last_name=body.last_name,
@@ -423,7 +419,7 @@ class UsersController(BaseController):
             )
             await session.commit()
             user_id = user.id
-        return CreateAgentResponse(id=user_id, agency_id=agency_id, sync_status="pending")
+        return CreateAgentResponse(id=user_id, agency_id=agency_id, sync_status="PENDING")
 
     @requires_auth
     async def assign_roles(self, request: Request, body: AssignRolesBody) -> AssignRolesResponse:
@@ -441,7 +437,7 @@ class UsersController(BaseController):
             if (
                 user is None
                 or not user.active
-                or user.realm != ApplicationType.AGENT.value
+                or user.realm != Realm.AGENT.value
                 or user.agency_id != agency_id
             ):
                 raise ForbiddenError(message="User is not in this agency")
@@ -468,4 +464,4 @@ class UsersController(BaseController):
                 user.sync_action = SyncAction.DELETE.value
                 user.sync_status = SyncStatus.PENDING.value
             await session.commit()
-        return {"id": user_id, "sync_status": "pending"}
+        return {"id": user_id, "sync_status": "PENDING"}

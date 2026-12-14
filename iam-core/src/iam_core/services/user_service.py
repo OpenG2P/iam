@@ -15,7 +15,7 @@ from iam_core.helpers.agency import (
     merge_agency_client_roles,
     with_inherited_agc_roles,
 )
-from iam_core.models.enum import ApplicationType, SyncAction, SyncStatus
+from iam_core.models.enum import Realm, SyncAction, SyncStatus
 from iam_core.models.user import User
 
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -52,14 +52,14 @@ class UserService:
         keycloak_clients: list | None = None,
         sync_action: str = SyncAction.CREATE.value,
     ) -> User:
-        if realm not in {item.value for item in ApplicationType}:
+        if realm not in {item.value for item in Realm}:
             raise BadRequestError(message="realm must be staff, agent, or beneficiary")
         if not first_name.strip() or not last_name.strip():
             raise BadRequestError(message="First name and last name are required")
         cleaned_email = _normalize_email(email)
-        if realm == ApplicationType.AGENT.value and not agency_id:
+        if realm == Realm.AGENT.value and not agency_id:
             raise BadRequestError(message="An agent user requires an agency")
-        if realm != ApplicationType.AGENT.value and agency_id:
+        if realm != Realm.AGENT.value and agency_id:
             raise BadRequestError(message="Only an agent user belongs to an agency")
 
         existing = await session.scalar(
@@ -107,7 +107,7 @@ class UserService:
         page = max(1, page)
         page_size = max(1, min(page_size, 100))
         filters = (
-            User.realm == ApplicationType.AGENT.value,
+            User.realm == Realm.AGENT.value,
             User.agency_id == agency_id,
             User.active.is_(True),
         )
@@ -141,7 +141,7 @@ class UserService:
         users = (
             await session.scalars(
                 select(User).where(
-                    User.realm == ApplicationType.AGENT.value,
+                    User.realm == Realm.AGENT.value,
                     User.agency_id == agency_id,
                     User.active.is_(True),
                 )

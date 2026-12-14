@@ -17,8 +17,7 @@ class PortalApplicationResponse(BaseModel):
     application_description: Optional[str] = None
     application_url: Optional[str] = None
     is_registry: bool = False
-    staff_api_url: Optional[str] = None
-    agent_api_url: Optional[str] = None
+    api_url: Optional[str] = None
     icon_base64: Optional[str] = None
     width: Optional[int] = None
     order: Optional[int] = None
@@ -54,8 +53,7 @@ class RegisterPortalApplicationRequest(BaseModel):
     application_mnemonic: str
     application_url: str
     is_registry: bool = True
-    staff_api_url: Optional[str] = None
-    agent_api_url: Optional[str] = None
+    api_url: Optional[str] = None
     application_description: Optional[str] = None
     icon_base64: Optional[str] = None
     width: Optional[int] = None
@@ -97,19 +95,20 @@ class PermissionsForRolesResponse(BaseModel):
 class ApplicationData(BaseModel):
     id: int
     application_mnemonic: str
-    application_type: str = "staff"
+    user_type: str = "staff"
+    application_type: Optional[str] = None
     application_description: Optional[str] = None
     application_url: Optional[str] = None
     is_registry: bool = False
-    staff_api_url: Optional[str] = None
-    agent_api_url: Optional[str] = None
+    api_url: Optional[str] = None
+    agent_application_mnemonic: Optional[str] = None
     icon_base64: Optional[str] = None
     width: Optional[int] = None
     order: Optional[int] = None
     is_self_registered: bool = False
-    client_status: str = "synced"
+    client_status: str = "SYNCED"
     client_error: Optional[str] = None
-    group_status: str = "synced"
+    group_status: str = "SYNCED"
     group_error: Optional[str] = None
     active: bool = True
     created_at: Optional[str] = None
@@ -118,12 +117,12 @@ class ApplicationData(BaseModel):
 
 class ApplicationCreatePayload(BaseModel):
     application_mnemonic: str
-    application_type: str = "staff"
+    user_type: str = "staff"
+    application_type: str
     application_description: Optional[str] = None
     application_url: Optional[str] = None
     is_registry: bool = False
-    staff_api_url: Optional[str] = None
-    agent_api_url: Optional[str] = None
+    api_url: Optional[str] = None
     icon_base64: Optional[str] = None
     order: Optional[int] = None
     width: Optional[int] = None
@@ -134,8 +133,8 @@ class ApplicationUpdatePayload(BaseModel):
     application_description: Optional[str] = None
     application_url: Optional[str] = None
     is_registry: Optional[bool] = None
-    staff_api_url: Optional[str] = None
-    agent_api_url: Optional[str] = None
+    api_url: Optional[str] = None
+    agent_application_mnemonic: Optional[str] = None
     icon_base64: Optional[str] = None
     order: Optional[int] = None
     width: Optional[int] = None
@@ -165,7 +164,7 @@ class RoleData(BaseModel):
     role_mnemonic: str
     role_description: Optional[str] = None
     application_id: int
-    sync_status: str = "synced"
+    sync_status: str = "SYNCED"
     sync_error: Optional[str] = None
     active: bool = True
     created_at: Optional[str] = None
@@ -255,7 +254,7 @@ class DataPolicyDeletePayload(BaseModel):
 
 class LoginProviderData(BaseModel):
     id: int
-    application_type: str = "staff"
+    user_type: str = "staff"
     provider_name: str
     description: Optional[str] = None
     icon_base64: Optional[str] = None
@@ -286,7 +285,7 @@ class LoginProviderData(BaseModel):
 
 
 class LoginProviderCreatePayload(BaseModel):
-    application_type: str = "staff"
+    user_type: str = "staff"
     provider_name: str
     description: Optional[str] = None
     icon_base64: Optional[str] = None
@@ -313,7 +312,7 @@ class LoginProviderCreatePayload(BaseModel):
 
 class LoginProviderUpdatePayload(BaseModel):
     id: int
-    application_type: Optional[str] = None
+    user_type: Optional[str] = None
     provider_name: Optional[str] = None
     description: Optional[str] = None
     icon_base64: Optional[str] = None
@@ -372,9 +371,10 @@ class ApplicationResponse(G2PResponse):
 
 
 class ApplicationsListPayload(BaseModel):
-    application_type: Optional[str] = None
-    # When set, only registry (or non-registry) staff applications are returned.
-    is_registry: Optional[bool] = None
+    """Both filters are optional and come from the UI. Omit one to skip that filter."""
+
+    user_type: Optional[str] = None
+    application_type: Optional[str | List[str]] = None
 
 
 class GetApplicationsRequestBody(G2PRequestBody):

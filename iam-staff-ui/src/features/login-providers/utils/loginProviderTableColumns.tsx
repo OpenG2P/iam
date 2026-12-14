@@ -5,7 +5,7 @@ interface LoginProvider {
   provider_name: string;
   description?: string | null;
   client_id: string;
-  application_type?: string | null;
+  user_type?: string | null;
   issuer: string;
   active?: boolean;
   token_endpoint_auth_method?: string;
@@ -27,9 +27,9 @@ export function getLoginProviderColumns({
       render: (lp: LoginProvider) => lp.provider_name,
     },
     {
-      key: "applicationType",
-      header: t("applicationType"),
-      render: (lp: LoginProvider) => lp.application_type || "—",
+      key: "userType",
+      header: t("userType"),
+      render: (lp: LoginProvider) => lp.user_type || "—",
     },
     {
       key: "clientId",

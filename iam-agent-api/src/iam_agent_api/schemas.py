@@ -106,18 +106,35 @@ class AssignRolesResponse(BaseModel):
 class AgencyResponse(BaseModel):
     agency_id: str
     name: str | None = None
-    # Optional legacy agency-level URL; prefer registry agent_api_url for AGT_ builders.
-    staff_api_url: str | None = None
-    agent_api_url: str | None = None
+    api_url: str | None = None
 
 
 class RegistryApplicationItem(BaseModel):
     id: int
     application_mnemonic: str
     application_description: str | None = None
-    staff_api_url: str | None = None
-    agent_api_url: str | None = None
+    api_url: str | None = None
 
 
 class RegistryApplicationsResponse(BaseModel):
     items: list[RegistryApplicationItem] = []
+
+
+class ApplicationItem(BaseModel):
+    id: int
+    application_mnemonic: str
+    user_type: str
+    application_type: str
+    application_description: str | None = None
+    application_url: str | None = None
+    api_url: str | None = None
+    icon_base64: str | None = None
+    order: int | None = None
+
+
+class ApplicationsResponse(BaseModel):
+    items: list[ApplicationItem] = []
+
+
+class ListApplicationsBody(BaseModel):
+    application_type: str | list[str] | None = None

@@ -1,12 +1,12 @@
-"""Save an agency as an Application with type agent."""
+"""Save an agency as an Application for the agent portal, with no product type."""
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from openg2p_fastapi_common.errors.http_exceptions import BadRequestError
 
-from iam_core.models.application import Application
-from iam_core.models.enum import ApplicationType, SyncStatus
+from iam_core.models.application import Application, agency_row
+from iam_core.models.enum import SyncStatus, UserType
 
 
 class AgencyService:
@@ -22,7 +22,7 @@ class AgencyService:
         agency = Application(
             application_mnemonic=cleaned,
             application_description=name.strip(),
-            application_type=ApplicationType.AGENT.value,
+            user_type=UserType.agent.value,
             client_status=SyncStatus.PENDING.value,
             group_status=SyncStatus.PENDING.value,
             is_self_registered=True,
@@ -36,7 +36,7 @@ class AgencyService:
         return await session.scalar(
             select(Application).where(
                 Application.application_mnemonic == agency_id,
-                Application.application_type == ApplicationType.AGENT.value,
+                agency_row(),
                 Application.active.is_(True),
             )
         )
@@ -44,7 +44,7 @@ class AgencyService:
     async def set_active(self, session: AsyncSession, *, application_id: int, active: bool) -> Application:
         """Soft-delete / restore an agency. DB active flag only — no Keycloak sync."""
         agency = await session.get(Application, application_id)
-        if agency is None or agency.application_type != ApplicationType.AGENT.value:
+        if agency is None or not agency.is_agency:
             raise BadRequestError(message="Agency not found")
         agency.active = bool(active)
         await session.flush()

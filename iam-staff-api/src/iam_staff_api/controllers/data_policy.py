@@ -142,8 +142,8 @@ class DataPolicyController(BaseController):
                 if payload.application_id is not None:
                     from sqlalchemy import select
 
-                    from iam_core.models.application import Application
-                    from iam_core.models.enum import ApplicationType
+                    from iam_core.models.application import Application, staff_registry_row
+                    from iam_core.models.enum import AGENT_USER_TYPES, UserType
                     from iam_core.user_auth.helpers.data_policy_role_helper import (
                         AGC_ROLE_PREFIX,
                         DP_ROLE_PREFIX,
@@ -154,35 +154,64 @@ class DataPolicyController(BaseController):
                     application = await session.get(Application, payload.application_id)
                     if application is None:
                         raise BadRequestError(message="Application not found")
-                    if application.application_type == ApplicationType.AGENT.value:
+                    if application.is_agency:
                         # AGC_<agency>_<name> — roles land on agent-app Keycloak client.
                         mnemonic = agency_scoped_policy_mnemonic(
                             AGC_ROLE_PREFIX,
                             application.application_mnemonic,
                             mnemonic,
                         )
-                        # Resolve registry scope for AGC_ (id or mnemonic from staff UI).
+                        # The UI picks a staff registry (staff cannot call the agent API).
+                        # The stored link is that row's corresponding agent application.
                         if registry_application_id is None and payload.registry_client_id:
                             registry_application_id = await session.scalar(
                                 select(Application.id).where(
                                     Application.application_mnemonic == payload.registry_client_id.strip(),
-                                    Application.application_type == ApplicationType.STAFF.value,
                                     Application.active.is_(True),
-                                    Application.is_registry.is_(True),
+                                    staff_registry_row(),
                                 )
                             )
-                            if registry_application_id is None:
-                                raise BadRequestError(message="Registry application not found")
-                        if registry_application_id is not None:
-                            registry_app = await session.get(Application, registry_application_id)
-                            if (
-                                registry_app is None
-                                or registry_app.application_type != ApplicationType.STAFF.value
-                                or not registry_app.is_registry
-                                or not registry_app.active
-                            ):
-                                raise BadRequestError(message="Registry application not found")
+                        if registry_application_id is None:
+                            raise BadRequestError(message="Registry application not found")
+                        staff_registry = await session.get(Application, registry_application_id)
+                        if (
+                            staff_registry is None
+                            or staff_registry.user_type != UserType.staff.value
+                            or not staff_registry.is_registry
+                            or not staff_registry.active
+                        ):
+                            raise BadRequestError(message="Registry application not found")
+                        if not staff_registry.agent_application_mnemonic:
+                            raise BadRequestError(
+                                message="Staff registry is not linked to an agent application"
+                            )
+                        agent_registry = (
+                            (
+                                await session.execute(
+                                    select(Application).where(
+                                        Application.application_mnemonic
+                                        == staff_registry.agent_application_mnemonic.strip(),
+                                    )
+                                )
+                            )
+                            .scalars()
+                            .first()
+                        )
+                        if (
+                            agent_registry is None
+                            or agent_registry.user_type not in AGENT_USER_TYPES
+                            or not agent_registry.is_registry
+                            or not agent_registry.active
+                        ):
+                            raise BadRequestError(
+                                message="Linked agent application is not an active agent registry"
+                            )
+                        registry_application_id = agent_registry.id
                     else:
+                        if not application.is_registry:
+                            raise BadRequestError(
+                                message="Staff data policies can only be created on a registry application"
+                            )
                         bare = strip_policy_prefix(mnemonic)
                         mnemonic = f"{DP_ROLE_PREFIX}{bare}"
                         # DP_ rows already live under the registry app.
@@ -204,7 +233,7 @@ class DataPolicyController(BaseController):
                     from sqlalchemy import select
 
                     from iam_core.models import Role
-                    from iam_core.models.enum import ApplicationType, SyncStatus
+                    from iam_core.models.enum import SyncStatus
                     from iam_core.services.user_service import UserService
                     from iam_core.user_auth.helpers.data_policy_role_helper import AGC_ROLE_PREFIX
 
@@ -228,7 +257,7 @@ class DataPolicyController(BaseController):
                     if (
                         mnemonic.startswith(AGC_ROLE_PREFIX)
                         and application is not None
-                        and application.application_type == ApplicationType.AGENT.value
+                        and application.is_agency
                     ):
                         policies = await self._service.policies_for_agency(
                             session, application.application_mnemonic
@@ -282,7 +311,7 @@ class DataPolicyController(BaseController):
 
                 from iam_core.models import Role
                 from iam_core.models.application import Application
-                from iam_core.models.enum import ApplicationType, SyncAction, SyncStatus
+                from iam_core.models.enum import SyncAction, SyncStatus
                 from iam_core.services.user_service import UserService
                 from iam_core.user_auth.helpers.data_policy_role_helper import AGC_ROLE_PREFIX
 
@@ -300,10 +329,7 @@ class DataPolicyController(BaseController):
                 # Drop removed AGC_ from agency users and queue Keycloak UPDATE_ROLES.
                 if application_id is not None and str(policy_mnemonic).startswith(AGC_ROLE_PREFIX):
                     application = await session.get(Application, application_id)
-                    if (
-                        application is not None
-                        and application.application_type == ApplicationType.AGENT.value
-                    ):
+                    if application is not None and application.is_agency:
                         policies = await self._service.policies_for_agency(
                             session, application.application_mnemonic
                         )

@@ -12,7 +12,7 @@ from openg2p_fastapi_common.errors.http_exceptions import BadRequestError
 from openg2p_fastapi_common.service import BaseService
 
 from ..models import DataPolicy, Application, Role
-from ..models.enum import ApplicationType
+from ..models.application import agency_row, agent_registry_row
 from ..schemas.data_policy import (
     PolicyFilterGroup,
     PolicyTarget,
@@ -142,7 +142,7 @@ class DataPolicyService(BaseService):
         session.add(policy)
         await session.flush()
         await session.refresh(policy)
-        return self._to_policy_data(policy, ("pending", None))
+        return self._to_policy_data(policy, ("PENDING", None))
 
     async def remove_policy(
         self,
@@ -176,7 +176,7 @@ class DataPolicyService(BaseService):
         application_id = await session.scalar(
             select(Application.id).where(
                 Application.application_mnemonic == agency_id,
-                Application.application_type == ApplicationType.AGENT.value,
+                agency_row(),
                 Application.active.is_(True),
             )
         )
@@ -241,9 +241,8 @@ class DataPolicyService(BaseService):
             registry_app_id = await session.scalar(
                 select(Application.id).where(
                     Application.application_mnemonic == registry_mnemonic,
-                    Application.application_type == ApplicationType.STAFF.value,
                     Application.active.is_(True),
-                    Application.is_registry.is_(True),
+                    agent_registry_row(),
                 )
             )
 

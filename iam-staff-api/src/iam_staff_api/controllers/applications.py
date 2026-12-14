@@ -85,14 +85,14 @@ class ApplicationsController(BaseController):
             )
             applications: list[ApplicationData]
             total: int
+            user_type = None
             application_type = None
-            is_registry = None
             payload = get_request.request_body.request_payload
             if payload is not None:
+                user_type = payload.user_type
                 application_type = payload.application_type
-                is_registry = payload.is_registry
             applications, total = await self.applications_service.get_applications(
-                page, page_size, application_type, is_registry=is_registry
+                page, page_size, user_type=user_type, application_type=application_type
             )
             return self.helper.construct_payload_response(
                 get_request,

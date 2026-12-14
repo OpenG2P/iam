@@ -28,6 +28,8 @@ import {
 import {
   TabId,
   TabDefinition,
+  isAgencyApplication,
+  isRegistryApplication,
 } from "@/features/application/types";
 
 const TAB_DEFINITIONS: TabDefinition[] = [
@@ -99,7 +101,7 @@ export default function ApplicationDetailPage() {
   }, [applicationId]);
 
   // Filter visible tabs based on permissions
-  const isAgent = app?.application_type === "agent";
+  const isAgent = isAgencyApplication(app);
   const visibleTabs = (
     isAgent
       ? [
@@ -120,7 +122,9 @@ export default function ApplicationDetailPage() {
             action: DATA_POLICY_ACTIONS.view,
           },
         ]
-      : TAB_DEFINITIONS
+      : TAB_DEFINITIONS.filter(
+          (item) => item.id !== "data-policies" || isRegistryApplication(app?.application_type),
+        )
   )
     .filter((item) => can(item.action))
     .map((item) => ({
@@ -218,7 +222,7 @@ export default function ApplicationDetailPage() {
       <div style={{ display: tab === "data-policies" ? "block" : "none" }}>
         <DataPoliciesTab
           applicationId={applicationId}
-          apiUrl={app.staff_api_url}
+          apiUrl={app.api_url}
           isActive={tab === "data-policies"}
           isAgency={isAgent}
         />

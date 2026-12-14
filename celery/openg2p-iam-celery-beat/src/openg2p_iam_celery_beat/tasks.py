@@ -5,8 +5,8 @@ import asyncio
 from openg2p_fastapi_common.context import get_async_session_maker
 from sqlalchemy import select
 
-from iam_core.models.application import Application
-from iam_core.models.enum import ApplicationType, SyncStatus
+from iam_core.models.application import Application, agency_row
+from iam_core.models.enum import SyncStatus
 from iam_core.models.role import Role
 from iam_core.models.user import User
 
@@ -38,7 +38,7 @@ async def queue_pending() -> None:
             await session.scalars(
                 select(Application)
                 .where(
-                    Application.application_type == ApplicationType.AGENT.value,
+                    agency_row(),
                     Application.client_status == SyncStatus.SYNCED.value,
                     Application.group_status == SyncStatus.PENDING.value,
                 )
