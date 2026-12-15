@@ -20,6 +20,7 @@ interface CustomDropdownProps {
     searchable?: boolean;
     menuMaxHeight?: number;
     inline?: boolean;
+    triggerClassName?: string;
     multiple?: boolean;
     values?: string[];
     onValuesChange?: (values: string[]) => void;
@@ -54,6 +55,7 @@ export default function CustomDropdown({
     multiple = false,
     values,
     onValuesChange,
+    triggerClassName,
 }: CustomDropdownProps) {
     const [open, setOpen] = useState(false);
     const [selected, setSelected] = useState<string | undefined>(value);
@@ -186,7 +188,7 @@ export default function CustomDropdown({
             <div
                 ref={menuRef}
                 role="listbox"
-                className="fixed z-200 flex flex-col bg-[#FFFFFF] border border-[#ED7C22] rounded-[10px] shadow-lg overflow-hidden"
+                className="fixed z-200 flex flex-col bg-[#FFFFFF] border border-[#000000] rounded-[10px] shadow-lg overflow-hidden"
                 style={{
                     ...(menuPosition.placement === 'bottom'
                         ? { top: menuPosition.top }
@@ -197,13 +199,13 @@ export default function CustomDropdown({
                 }}
             >
                 {showSearch && (
-                    <div className="shrink-0 border-b border-[#ED7C22]/40 p-2">
+                    <div className="shrink-0 border-b border-[#000000]/40 p-2">
                         <input
                             type="text"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Search..."
-                            className="w-full rounded-[10px] border border-[#ED7C22] bg-[#FFFFFF] px-3 py-1.5 text-[14px] text-[#000000] outline-none focus:border-[#ED7C22]"
+                            className="w-full rounded-[10px] border border-[#000000] bg-[#FFFFFF] px-3 py-1.5 text-[14px] text-[#000000] outline-none focus:border-[#000000]"
                             onClick={(e) => e.stopPropagation()}
                             autoFocus
                         />
@@ -226,9 +228,9 @@ export default function CustomDropdown({
                                 role="option"
                                 aria-selected={multiple ? selectedValues.includes(opt.value) : opt.value === selected}
                                 onClick={() => handleSelect(opt.value)}
-                                className={`px-4 py-2 text-[16px] leading-6 cursor-pointer truncate hover:bg-[#F3F1E4] ${
+                                className={`px-4 py-2 text-[16px] leading-6 cursor-pointer truncate hover:bg-[#FAFAFA] ${
                                     (multiple ? selectedValues.includes(opt.value) : opt.value === selected)
-                                        ? 'bg-[#F3F1E4]/70 font-medium'
+                                        ? 'bg-[#FAFAFA]/70 font-medium'
                                         : ''
                                 }`}
                                 title={opt.label}
@@ -256,8 +258,8 @@ export default function CustomDropdown({
                 <div
                     ref={triggerRef}
                     onClick={handleToggle}
-                    className={`flex cursor-pointer items-center justify-between gap-2.5 rounded-[10px] ring-1 ring-[#ED7C22]/90 bg-[#FFFFFF] px-4 py-2 truncate ${
-                        open ? 'ring-1 ring-[#ED7C22]' : ''
+                    className={`flex cursor-pointer items-center justify-between gap-2.5 rounded-[10px] ring-1 ring-[#000000]/90 bg-[#FFFFFF] px-4 py-2 text-[16px] leading-none truncate ${triggerClassName ?? ""} ${
+                        open ? 'ring-1 ring-[#000000]' : ''
                     } ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}
                 >
                     <span

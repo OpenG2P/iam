@@ -6,6 +6,7 @@ from openg2p_fastapi_common.service import BaseService
 from sqlalchemy import select
 from ..helpers.query_helper import dt_iso, paginate
 from iam_core.models import Application
+from iam_core.models.application import agency_row
 from iam_core.models.enum import (
     AGENT_USER_TYPES,
     REGISTRY_APPLICATION_TYPES,
@@ -64,6 +65,7 @@ class ApplicationsService(BaseService):
         page_size: int,
         user_type: str | None = None,
         application_type: str | list[str] | None = None,
+        catalog: bool = False,
     ) -> tuple[list[ApplicationData], int]:
         async_session = get_async_session_maker()
         async with async_session() as session:
@@ -83,7 +85,10 @@ class ApplicationsService(BaseService):
                     )
                 stmt = stmt.where(Application.application_type.in_(product_types))
             # Agency list is an agent user type that is not a registry product.
-            listing_agencies = not product_types and user_type in AGENT_USER_TYPES
+            # The applications catalog includes agent registries (farmer agent) and excludes agencies.
+            listing_agencies = not catalog and not product_types and user_type in AGENT_USER_TYPES
+            if catalog:
+                stmt = stmt.where(~agency_row())
             if listing_agencies:
                 stmt = stmt.where(Application.application_type.notin_(tuple(REGISTRY_APPLICATION_TYPES)))
             if not listing_agencies:

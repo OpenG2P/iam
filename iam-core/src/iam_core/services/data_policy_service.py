@@ -57,6 +57,8 @@ class DataPolicyService(BaseService):
         application_id: int | None = None,
         policy_target: str | None = None,
         register_id: str | None = None,
+        registry_application_id: int | None = None,
+        mnemonic_prefix: str | None = None,
     ) -> tuple[list[DataPolicyData], int]:
         stmt = (
             select(DataPolicy)
@@ -72,6 +74,10 @@ class DataPolicyService(BaseService):
             stmt = stmt.where(DataPolicy.policy_target == policy_target)
         if register_id is not None:
             stmt = stmt.where(DataPolicy.register_id == register_id)
+        if registry_application_id is not None:
+            stmt = stmt.where(DataPolicy.registry_application_id == registry_application_id)
+        if mnemonic_prefix:
+            stmt = stmt.where(DataPolicy.policy_mnemonic.startswith(mnemonic_prefix))
         if current_page is not None and page_size is not None:
             stmt = stmt.offset((current_page - 1) * page_size).limit(page_size)
 
@@ -82,6 +88,10 @@ class DataPolicyService(BaseService):
             count_stmt = count_stmt.where(DataPolicy.policy_target == policy_target)
         if register_id is not None:
             count_stmt = count_stmt.where(DataPolicy.register_id == register_id)
+        if registry_application_id is not None:
+            count_stmt = count_stmt.where(DataPolicy.registry_application_id == registry_application_id)
+        if mnemonic_prefix:
+            count_stmt = count_stmt.where(DataPolicy.policy_mnemonic.startswith(mnemonic_prefix))
         total = (await session.execute(count_stmt)).scalar_one()
         result = await session.execute(stmt)
         policies = result.scalars().all()

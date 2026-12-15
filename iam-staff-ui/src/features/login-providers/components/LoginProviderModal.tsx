@@ -56,7 +56,7 @@ const emptyForm: LoginProviderForm = {
   user_type: "staff",
   provider_name: "",
   description: "",
-  client_id: "",
+  client_id: "openg2p-staff",
   client_secret: "",
   client_private_key: "",
   token_endpoint_auth_method: "client_secret_post",
@@ -94,7 +94,15 @@ export default function LoginProviderModal({
           <SelectField
             label={t("userType")}
             value={form.user_type}
-            onChange={(value) => onChange("user_type", value)}
+            onChange={(value) => {
+              onChange("user_type", value);
+              const clients: Record<string, string> = {
+                staff: "openg2p-staff",
+                agent: "openg2p-agent",
+                bene: "openg2p-bene",
+              };
+              onChange("client_id", clients[value] || "");
+            }}
             options={[
               { value: "staff", label: "staff" },
               { value: "agent", label: "agent" },
@@ -108,10 +116,15 @@ export default function LoginProviderModal({
             onChange={(value) => onChange("provider_name", value)}
             required
           />
-          <InputField
+          <SelectField
             label={t("clientId")}
             value={form.client_id}
             onChange={(value) => onChange("client_id", value)}
+            options={[
+              { value: "openg2p-staff", label: "openg2p-staff" },
+              { value: "openg2p-agent", label: "openg2p-agent" },
+              { value: "openg2p-bene", label: "openg2p-bene" },
+            ]}
             required
           />
           <TextAreaField

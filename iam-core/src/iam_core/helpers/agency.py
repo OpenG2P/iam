@@ -74,6 +74,46 @@ def merge_agency_client_roles(
     return clients
 
 
+def apply_named_client_roles(
+    existing: list | None,
+    client_roles: dict[str, list[str]],
+) -> list[dict]:
+    """Store the create-agent map: agent-app holds AGC_/AGT_, each registry app holds its roles."""
+    policy_roles = sorted(
+        {
+            role.strip()
+            for role in client_roles.get(AGENT_APP_CLIENT, [])
+            if role and role.strip() and (role.strip().startswith("AGC_") or role.strip().startswith("AGT_"))
+        }
+    )
+    clients: list[dict] = []
+    for entry in existing or []:
+        client_id = entry.get("client_id")
+        if client_id != AGENT_PORTAL_CLIENT:
+            continue
+        web_roles = [role for role in (entry.get("roles") or []) if role]
+        if AGENCY_ADMIN_ROLE not in web_roles:
+            web_roles.append(AGENCY_ADMIN_ROLE)
+        clients.append({"client_id": AGENT_PORTAL_CLIENT, "roles": sorted(set(web_roles))})
+    clients.append({"client_id": AGENT_APP_CLIENT, "roles": policy_roles})
+    for client_id in sorted(client_roles):
+        if client_id in {AGENT_APP_CLIENT, AGENT_PORTAL_CLIENT}:
+            continue
+        cleaned = sorted(
+            {
+                role.strip()
+                for role in client_roles.get(client_id) or []
+                if role
+                and role.strip()
+                and role.strip() != AGENCY_ADMIN_ROLE
+                and not role.strip().startswith(("AGC_", "AGT_", "DP_"))
+            }
+        )
+        if cleaned:
+            clients.append({"client_id": client_id, "roles": cleaned})
+    return clients
+
+
 def with_inherited_agc_roles(roles: list[str] | None, agc_roles: list[str] | None) -> list[str]:
     """Drop stale AGC_ entries and re-apply the current agency AGC_ set."""
     without_agc = [

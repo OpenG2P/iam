@@ -27,44 +27,44 @@ export default function ViewDataPolicyModal({ onClose, data }: ViewDataPolicyMod
     <Modal title={t("viewPolicy")} onClose={onClose} width="800">
       <div className="space-y-4">
         <div className="grid grid-cols-[1.2fr_2fr] gap-4 py-2">
-          <span className="text-[16px] font-medium text-gray-500">{t("policyMnemonic")}</span>
-          <div className="break-all text-[16px] text-gray-900">{data.policy_mnemonic || "—"}</div>
+          <span className="text-[16px] font-medium text-[#1C2430]">{t("policyMnemonic")}</span>
+          <div className="break-all text-[16px] text-[#000000]">{data.policy_mnemonic || "—"}</div>
         </div>
 
         <div className="py-2">
-          <span className="mb-2 block text-[16px] font-medium text-gray-500">
+          <span className="mb-2 block text-[16px] font-medium text-[#1C2430]">
             {t("policyDescription")}
           </span>
-          <div className="break-all rounded-[10px] border border-gray-200 bg-gray-50 px-4 py-2 text-[16px] text-gray-900">
+          <div className="break-all rounded-[10px] border border-gray-200 bg-gray-50 px-4 py-2 text-[16px] text-[#000000]">
             {data.policy_description || "—"}
           </div>
         </div>
 
         <div className="grid grid-cols-[1.2fr_2fr] gap-4 py-2">
-          <span className="text-[16px] font-medium text-gray-500">{t("policyTarget")}</span>
-          <div className="break-all text-[16px] text-gray-900">{policyTargetLabel}</div>
+          <span className="text-[16px] font-medium text-[#1C2430]">{t("policyTarget")}</span>
+          <div className="break-all text-[16px] text-[#000000]">{policyTargetLabel}</div>
         </div>
 
         <div className="grid grid-cols-[1.2fr_2fr] gap-4 py-2">
-          <span className="text-[16px] font-medium text-gray-500">{t("policyType")}</span>
-          <div className="break-all text-[16px] text-gray-900">{data.policy_type || "—"}</div>
+          <span className="text-[16px] font-medium text-[#1C2430]">{t("policyType")}</span>
+          <div className="break-all text-[16px] text-[#000000]">{data.policy_type || "—"}</div>
         </div>
 
         <div className="grid grid-cols-[1.2fr_2fr] gap-4 py-2">
-          <span className="text-[16px] font-medium text-gray-500">{t("policyId")}</span>
-          <div className="break-all text-[16px] text-gray-900">{data.policy_id || "—"}</div>
+          <span className="text-[16px] font-medium text-[#1C2430]">{t("policyId")}</span>
+          <div className="break-all text-[16px] text-[#000000]">{data.policy_id || "—"}</div>
         </div>
 
         {data.register_id ? (
           <div className="grid grid-cols-[1.2fr_2fr] gap-4 py-2">
-            <span className="text-[16px] font-medium text-gray-500">{t("registerId")}</span>
-            <div className="break-all text-[16px] text-gray-900">{data.register_id}</div>
+            <span className="text-[16px] font-medium text-[#1C2430]">{t("registerId")}</span>
+            <div className="break-all text-[16px] text-[#000000]">{data.register_id}</div>
           </div>
         ) : null}
 
         <div className="py-2">
-          <span className="mb-2 block text-[16px] font-medium text-gray-500">{t("policyFilter")}</span>
-          <div className="break-all rounded-[10px] border border-gray-200 bg-gray-50 px-4 py-2 font-mono text-[14px] text-gray-900">
+          <span className="mb-2 block text-[16px] font-medium text-[#1C2430]">{t("policyFilter")}</span>
+          <div className="break-all rounded-[10px] border border-gray-200 bg-gray-50 px-4 py-2 font-mono text-[14px] text-[#000000]">
             <pre className="whitespace-pre-wrap">
               {JSON.stringify(data.policy_filter_expression ?? {}, null, 2)}
             </pre>

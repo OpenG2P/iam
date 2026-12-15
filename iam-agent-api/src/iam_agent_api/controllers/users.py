@@ -10,6 +10,7 @@ from iam_core.helpers.agency import (
     AGENCY_ADMIN_ROLE,
     AGENT_APP_CLIENT,
     AGENT_PORTAL_CLIENT,
+    apply_named_client_roles,
     merge_agency_client_roles,
 )
 from iam_core.models.application import Application, agency_row, agent_registry_row
@@ -29,6 +30,9 @@ from iam_core.user_auth.helpers.data_policy_role_helper import (
 from ..helpers.agency import agency_id_from_request, require_agency_admin
 from ..schemas import (
     AddAgentPolicyBody,
+    ApplicationRoleItem,
+    ApplicationRolesItem,
+    ApplicationRolesResponse,
     AddAgentPolicyResponse,
     AgencyPoliciesResponse,
     AgencyPolicyItem,
@@ -72,6 +76,19 @@ def _user_roles(user) -> list[str]:
     return sorted(set(roles))
 
 
+def _user_client_roles(user) -> dict[str, list[str]]:
+    """Roles grouped by Keycloak client, without the agent-portal login client."""
+    grouped: dict[str, list[str]] = {}
+    for entry in user.keycloak_clients or []:
+        client_id = entry.get("client_id")
+        if not client_id or client_id in {AGENT_PORTAL_CLIENT, "agency-web"}:
+            continue
+        roles = sorted({role for role in (entry.get("roles") or []) if role and role != AGENCY_ADMIN_ROLE})
+        if roles:
+            grouped[client_id] = roles
+    return grouped
+
+
 def _user_row(user) -> AgentUserResponse:
     return AgentUserResponse(
         id=user.id,
@@ -82,6 +99,7 @@ def _user_row(user) -> AgentUserResponse:
         enabled=user.enabled,
         sync_status=user.sync_status,
         roles=_user_roles(user),
+        client_roles=_user_client_roles(user),
         keycloak_user_id=user.keycloak_user_id,
     )
 
@@ -95,6 +113,7 @@ class UsersController(BaseController):
         self.router.add_api_route("", self.list_users, methods=["POST"])
         self.router.add_api_route("/agency", self.get_agency, methods=["POST"])
         self.router.add_api_route("/registries", self.list_registries, methods=["POST"])
+        self.router.add_api_route("/application-roles", self.list_application_roles, methods=["POST"])
         # Roles menu removed from agent UI — keep handler, comment route.
         # self.router.add_api_route("/roles", self.list_roles, methods=["POST"])
         self.router.add_api_route("/data-policies", self.list_data_policies, methods=["POST"])
@@ -156,6 +175,65 @@ class UsersController(BaseController):
                     application_mnemonic=app.application_mnemonic,
                     application_description=app.application_description,
                     api_url=app.api_url,
+                )
+                for app in apps
+            ]
+        )
+
+    @requires_auth
+    async def list_application_roles(self, request: Request) -> ApplicationRolesResponse:
+        """Roles on agent applications whose product is a registry, for assigning to an agent."""
+        require_agency_admin(request)
+        session_maker = get_async_session_maker()
+        async with session_maker() as session:
+            apps = (
+                (
+                    await session.execute(
+                        select(Application)
+                        .where(
+                            Application.active.is_(True),
+                            agent_registry_row(),
+                        )
+                        .order_by(
+                            Application.order.asc().nullslast(),
+                            Application.id.asc(),
+                        )
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            app_ids = [app.id for app in apps]
+            role_rows = []
+            if app_ids:
+                role_rows = (
+                    await session.scalars(
+                        select(Role)
+                        .where(
+                            Role.application_id.in_(app_ids),
+                            Role.active.is_(True),
+                            ~Role.role_mnemonic.like("AGC_%"),
+                            ~Role.role_mnemonic.like("AGT_%"),
+                            ~Role.role_mnemonic.like("DP_%"),
+                        )
+                        .order_by(Role.role_mnemonic.asc())
+                    )
+                ).all()
+        by_app: dict[int, list[Role]] = {}
+        for role in role_rows:
+            by_app.setdefault(role.application_id, []).append(role)
+        return ApplicationRolesResponse(
+            items=[
+                ApplicationRolesItem(
+                    application_mnemonic=app.application_mnemonic,
+                    application_description=app.application_description,
+                    roles=[
+                        ApplicationRoleItem(
+                            role_mnemonic=role.role_mnemonic,
+                            role_description=role.role_description,
+                        )
+                        for role in by_app.get(app.id, [])
+                    ],
                 )
                 for app in apps
             ]
@@ -244,6 +322,58 @@ class UsersController(BaseController):
                 if str(policy.policy_mnemonic).startswith(AGC_ROLE_PREFIX)
             }
         )
+
+    async def _validate_client_roles(
+        self, session, agency_id: str, client_roles: dict[str, list[str]]
+    ) -> None:
+        policies = await DataPolicyService().policies_for_agency(session, agency_id)
+        policy_roles = {str(policy.policy_mnemonic) for policy in policies}
+        for role in client_roles.get(AGENT_APP_CLIENT, []):
+            mnemonic = role.strip()
+            if not mnemonic:
+                continue
+            if not (mnemonic.startswith(AGC_ROLE_PREFIX) or mnemonic.startswith(AGT_ROLE_PREFIX)):
+                raise BadRequestError(message=f"Role '{mnemonic}' is not an agency or agent data policy")
+            if mnemonic not in policy_roles:
+                raise BadRequestError(message=f"Role '{mnemonic}' is not a data policy of this agency")
+        registry_clients = [
+            client_id
+            for client_id in client_roles
+            if client_id not in {AGENT_APP_CLIENT, AGENT_PORTAL_CLIENT} and client_roles.get(client_id)
+        ]
+        if not registry_clients:
+            return
+        apps = (
+            await session.scalars(
+                select(Application).where(
+                    Application.application_mnemonic.in_(registry_clients),
+                    Application.active.is_(True),
+                    agent_registry_row(),
+                )
+            )
+        ).all()
+        apps_by_mnemonic = {app.application_mnemonic: app for app in apps}
+        for client_id in registry_clients:
+            application = apps_by_mnemonic.get(client_id)
+            if application is None:
+                raise BadRequestError(message=f"Application '{client_id}' is not an agent registry")
+            wanted = {role.strip() for role in client_roles.get(client_id) or [] if role and role.strip()}
+            found = set(
+                (
+                    await session.scalars(
+                        select(Role.role_mnemonic).where(
+                            Role.application_id == application.id,
+                            Role.active.is_(True),
+                            Role.role_mnemonic.in_(wanted),
+                        )
+                    )
+                ).all()
+            )
+            missing = wanted - found
+            if missing:
+                raise BadRequestError(
+                    message=f"Role '{sorted(missing)[0]}' is not on application '{client_id}'"
+                )
 
     def _with_inherited_agc(self, roles: list[str], agc_roles: list[str]) -> list[str]:
         from iam_core.helpers.agency import with_inherited_agc_roles
@@ -407,7 +537,12 @@ class UsersController(BaseController):
             {item.strip() for item in body.roles if item.strip() and item.strip() != AGENCY_ADMIN_ROLE}
         )
         async with session_maker() as session:
-            roles = self._with_inherited_agc(roles, await self._agc_policy_roles(session, agency_id))
+            if body.client_roles is not None:
+                await self._validate_client_roles(session, agency_id, body.client_roles)
+                keycloak_clients = apply_named_client_roles(None, body.client_roles)
+            else:
+                roles = self._with_inherited_agc(roles, await self._agc_policy_roles(session, agency_id))
+                keycloak_clients = merge_agency_client_roles(None, agency_id, roles)
             user = await self._service.create_user(
                 session,
                 realm=Realm.AGENT.value,
@@ -415,7 +550,7 @@ class UsersController(BaseController):
                 first_name=body.first_name,
                 last_name=body.last_name,
                 agency_id=agency_id,
-                keycloak_clients=merge_agency_client_roles(None, agency_id, roles),
+                keycloak_clients=keycloak_clients,
             )
             await session.commit()
             user_id = user.id
@@ -441,8 +576,12 @@ class UsersController(BaseController):
                 or user.agency_id != agency_id
             ):
                 raise ForbiddenError(message="User is not in this agency")
-            roles = self._with_inherited_agc(roles, await self._agc_policy_roles(session, agency_id))
-            user.keycloak_clients = merge_agency_client_roles(user.keycloak_clients, agency_id, roles)
+            if body.client_roles is not None:
+                await self._validate_client_roles(session, agency_id, body.client_roles)
+                user.keycloak_clients = apply_named_client_roles(user.keycloak_clients, body.client_roles)
+            else:
+                roles = self._with_inherited_agc(roles, await self._agc_policy_roles(session, agency_id))
+                user.keycloak_clients = merge_agency_client_roles(user.keycloak_clients, agency_id, roles)
             user.sync_action = SyncAction.UPDATE_ROLES.value
             user.sync_status = SyncStatus.PENDING.value
             await session.commit()

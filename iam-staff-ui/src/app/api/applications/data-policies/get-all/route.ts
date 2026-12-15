@@ -15,6 +15,8 @@ export async function POST(req: NextRequest) {
       },
       request_payload: {
         application_id: body?.application_id,
+        registry_application_id: body?.registry_application_id,
+        include_all: body?.include_all ?? false,
         policy_target: body?.policy_target,
         register_id: body?.register_id,
       },

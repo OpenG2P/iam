@@ -29,7 +29,7 @@ export default function Pagination({
 
       <button
         type="button"
-        className="flex h-8.5 min-w-10 cursor-pointer items-center justify-center rounded bg-[#ED7C22] px-3 text-[16px] font-medium text-black transition-colors duration-150 disabled:cursor-not-allowed disabled:bg-[#9ca3af] disabled:text-white disabled:opacity-50"
+        className="flex h-8.5 min-w-10 cursor-pointer items-center justify-center rounded bg-[#000000] px-3 text-[16px] font-medium text-white transition-colors duration-150 disabled:cursor-not-allowed disabled:bg-[#969696] disabled:text-white disabled:opacity-50"
         disabled={page <= 1}
         onClick={() => onPageChange(page - 1)}
         aria-label={t("previousPage")}
@@ -45,7 +45,7 @@ export default function Pagination({
 
       <button
         type="button"
-        className="flex h-8.5 min-w-10 cursor-pointer items-center justify-center rounded bg-[#ED7C22] px-3 text-[16px] font-medium text-black transition-colors duration-150 disabled:cursor-not-allowed disabled:bg-[#9ca3af] disabled:text-white disabled:opacity-50"
+        className="flex h-8.5 min-w-10 cursor-pointer items-center justify-center rounded bg-[#000000] px-3 text-[16px] font-medium text-white transition-colors duration-150 disabled:cursor-not-allowed disabled:bg-[#969696] disabled:text-white disabled:opacity-50"
         disabled={page >= totalPages}
         onClick={() => onPageChange(page + 1)}
         aria-label={t("nextPage")}

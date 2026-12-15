@@ -157,7 +157,7 @@ iamStaffPortalApi:
       providerName: "Keycloak"
       description: "Login with Keycloak"
       realm: "staff"
-      clientId: "staff-portal"
+      clientId: "openg2p-staff"
       clientSecret: "staff_portal_secret"
       tokenEndpointAuthMethod: "client_secret_basic"
       scope: "openid profile email"
@@ -386,19 +386,8 @@ iamAgentPortalApi:
       providerName: "Keycloak"
       description: "Agent portal (web)"
       realm: "agent"
-      clientId: "agent-portal"
+      clientId: "openg2p-agent"
       clientSecret: "agent_portal_secret"
-      tokenEndpointAuthMethod: "client_secret_basic"
-      scope: "openid profile email"
-      enablePkce: true
-      active: true
-    - id: 11
-      userType: "agent"
-      providerName: "Keycloak"
-      description: "Agent app (mobile)"
-      realm: "agent"
-      clientId: "agent-app"
-      clientSecret: "agent_app_secret"
       tokenEndpointAuthMethod: "client_secret_basic"
       scope: "openid profile email"
       enablePkce: true
@@ -602,6 +591,21 @@ iamBeneApi:
         mode: SIMPLE
         credentialName: ""
 
+  loginProviders:
+    - id: 20
+      userType: "bene"
+      providerName: "Keycloak"
+      description: "Beneficiary portal"
+      realm: "beneficiary"
+      clientId: "openg2p-bene"
+      clientSecret: "bene_portal_secret"
+      tokenEndpointAuthMethod: "client_secret_basic"
+      scope: "openid profile email"
+      enablePkce: true
+      active: true
+
+  dataMountPath: /opt/iam-bene-portal-data
+
   envVars:
     IAM_BENE_DB_DRIVER: "postgresql+asyncpg"
     IAM_BENE_DB_HOSTNAME: '{{ .Values.global.postgresqlHost }}'
@@ -736,7 +740,7 @@ iamCelery:
     replicaCount: 1
     envVars:
       CELERY_APP: 'openg2p_iam_celery_beat.main:celery_app'
-      CELERY_OPTS: 'worker --beat --loglevel=info -Q celery --schedule=/tmp/celerybeat-schedule'
+      CELERY_OPTS: 'worker --beat --loglevel=info -Q iam_celery_beat --schedule=/tmp/celerybeat-schedule'
 
 # ---------------------------------------------------------------------------
 # keycloak-init — IAM clients/roles in existing `staff` and `agent` realms.

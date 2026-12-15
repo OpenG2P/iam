@@ -6,11 +6,15 @@ class CreateAgentBody(BaseModel):
     last_name: str
     email: str
     roles: list[str] = []
+    # Keycloak client id -> role mnemonics. agent-app holds AGC_/AGT_.
+    # Registry agent applications hold their own roles.
+    client_roles: dict[str, list[str]] | None = None
 
 
 class AssignRolesBody(BaseModel):
     user_id: str
-    roles: list[str]
+    roles: list[str] = []
+    client_roles: dict[str, list[str]] | None = None
 
 
 class ListUsersBody(BaseModel):
@@ -27,6 +31,7 @@ class AgentUserResponse(BaseModel):
     enabled: str
     sync_status: str
     roles: list[str] = []
+    client_roles: dict[str, list[str]] = {}
     keycloak_user_id: str | None = None
 
 
@@ -118,6 +123,21 @@ class RegistryApplicationItem(BaseModel):
 
 class RegistryApplicationsResponse(BaseModel):
     items: list[RegistryApplicationItem] = []
+
+
+class ApplicationRoleItem(BaseModel):
+    role_mnemonic: str
+    role_description: str | None = None
+
+
+class ApplicationRolesItem(BaseModel):
+    application_mnemonic: str
+    application_description: str | None = None
+    roles: list[ApplicationRoleItem] = []
+
+
+class ApplicationRolesResponse(BaseModel):
+    items: list[ApplicationRolesItem] = []
 
 
 class ApplicationItem(BaseModel):

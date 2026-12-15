@@ -19,6 +19,7 @@ import ApplicationModal, {
   emptyForm as emptyApplicationForm,
 } from "./ApplicationModal";
 import { getApplicationColumns } from "@/features/application/utils/applicationTableColumns";
+import CustomDropdown from "@/features/data-policy/components/CustomDropdown";
 import { useConfig } from "@/context/ConfigContext";
 
 const emptyForm = emptyApplicationForm;
@@ -67,6 +68,7 @@ export default function ApplicationsPageClient({
   // const [itemToDelete, setItemToDelete] = useState<Application | null>(null);
   // const [deleting, setDeleting] = useState(false);
   const [togglingId, setTogglingId] = useState<number | null>(null);
+  const [userType, setUserType] = useState("staff");
   const loadSeq = useRef(0);
 
   const load = useCallback(
@@ -82,7 +84,7 @@ export default function ApplicationsPageClient({
             page_size: pageSize,
             request_payload: isAgent
               ? { user_type: "agent" }
-              : { user_type: "staff" },
+              : { catalog: true, ...(userType ? { user_type: userType } : {}) },
           }),
         });
         if (seq !== loadSeq.current) return;
@@ -119,12 +121,12 @@ export default function ApplicationsPageClient({
         }
       }
     },
-    [execute, pageSize, isAgent],
+    [execute, pageSize, isAgent, userType],
   );
 
   useEffect(() => {
     load(page);
-  }, [page]);
+  }, [page, userType]);
 
 
   async function handleCreate(e: React.FormEvent) {
@@ -243,12 +245,34 @@ export default function ApplicationsPageClient({
 
   return (
     <div>
-      <div className="flex items-center justify-between gap-4 mb-6">
-        <h1 className="font-semibold text-[24px] text-black">{isAgent ? t("agencies") : t("applications")}</h1>
+      <div className="flex items-center gap-4 mb-6">
+        {isAgent ? (
+          <h1 className="font-semibold text-[24px] text-black">{t("agencies")}</h1>
+        ) : (
+          <div className="flex items-center gap-2">
+            <h1 className="font-semibold text-[24px] text-black">{t("application")}:</h1>
+            <div className="w-36">
+              <CustomDropdown
+                value={userType}
+                onChange={(value) => {
+                  setPage(1);
+                  setUserType(value);
+                }}
+                options={[
+                  { value: "staff", label: t("staff") },
+                  { value: "agent", label: t("agent") },
+                  { value: "bene", label: t("bene") },
+                ]}
+              />
+            </div>
+          </div>
+        )}
         {/* Staff Applications: add button removed from list view. Agencies keep create. */}
         {isAgent ? (
           <Can action="application:create">
-            <AddButton onClick={() => { setForm({ ...emptyForm, application_type: kind }); setModalOpen(true); }} />
+            <span className="ml-auto">
+              <AddButton onClick={() => { setForm({ ...emptyForm, application_type: kind }); setModalOpen(true); }} />
+            </span>
           </Can>
         ) : (
           // <Can action="application:create">

@@ -36,7 +36,7 @@ export default function Shell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
-      <aside className="sticky top-0 flex h-screen w-(--sidebar-width) shrink-0 flex-col bg-black py-7 text-white">
+      <aside className="sticky top-0 flex h-screen w-(--sidebar-width) shrink-0 flex-col bg-(--color-sidebar) py-7 text-white">
         <div className="mb-5 flex flex-col items-start border-b border-white/10 px-6 pb-7">
           <img src="/openg2p-logo-horizontal.svg" alt="OpenG2P" className="block h-auto w-40" />
           <span className="mt-6 text-[20px] leading-[1.2] font-medium text-white">{t("appTitle")}</span>
@@ -49,7 +49,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                 key={item.id}
                 type="button"
                 onClick={() => router.replace(`/?menu=${item.id}`, { scroll: false })}
-                className={`block w-full border-l-[3px] px-5 py-3 text-left text-[16px] font-medium transition-colors duration-200 ${active ? "border-l-(--color-yellow) bg-[rgba(245,187,26,0.14)] text-(--color-yellow)" : "border-l-transparent text-white hover:bg-white/5"}`}
+                className={`block w-full border-l-[3px] px-5 py-3 text-left text-[16px] font-medium transition-colors duration-200 ${active ? "border-l-[#7EB0FF] bg-white/10 text-white" : "border-l-transparent text-white/80 hover:bg-white/5 hover:text-white"}`}
               >
                 {item.label}
               </button>
@@ -61,7 +61,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           <button
             type="button"
             onClick={logout}
-            className="rounded-[10px] border border-gray-400 px-3 py-2 text-[16px] text-white hover:bg-gray-600"
+            className="rounded-[10px] border border-white/30 px-3 py-2 text-[16px] text-white hover:bg-white/10"
           >
             {t("logout")}
           </button>

@@ -3,7 +3,10 @@
 from openg2p_fastapi_common.context import get_async_session_maker
 from openg2p_fastapi_common.controller import BaseController
 
-from iam_core.schemas.access import PermissionsLookupResponse, RoleLookup
+from iam_core.schemas.access import (
+    PermissionsLookupResponse,
+    RoleLookup,
+)
 from iam_core.schemas.data_policy import (
     EvaluateExpressionRequestPayload,
     EvaluateExpressionResponsePayload,

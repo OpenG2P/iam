@@ -24,6 +24,7 @@ import {
   RolePermissionsTab,
   DataPoliciesTab,
   AgencyUsersTab,
+  AgencyApplicationsTab,
 } from "@/features/application/components";
 import {
   TabId,
@@ -102,6 +103,7 @@ export default function ApplicationDetailPage() {
 
   // Filter visible tabs based on permissions
   const isAgent = isAgencyApplication(app);
+  const isAgentRegistry = app?.user_type === "agent" && isRegistryApplication(app?.application_type);
   const visibleTabs = (
     isAgent
       ? [
@@ -120,6 +122,11 @@ export default function ApplicationDetailPage() {
             id: "data-policies" as TabId,
             label: "tabAgencyDataPolicies",
             action: DATA_POLICY_ACTIONS.view,
+          },
+          {
+            id: "agency-applications" as TabId,
+            label: "tabAgencyApplications",
+            action: APPLICATION_ACTIONS.view,
           },
         ]
       : TAB_DEFINITIONS.filter(
@@ -219,12 +226,22 @@ export default function ApplicationDetailPage() {
         </div>
       )}
 
+      {isAgent && (
+        <div style={{ display: tab === "agency-applications" ? "block" : "none" }}>
+          <AgencyApplicationsTab
+            agencyId={app.application_mnemonic}
+            isActive={tab === "agency-applications"}
+          />
+        </div>
+      )}
+
       <div style={{ display: tab === "data-policies" ? "block" : "none" }}>
         <DataPoliciesTab
           applicationId={applicationId}
           apiUrl={app.api_url}
           isActive={tab === "data-policies"}
           isAgency={isAgent}
+          readOnly={isAgentRegistry}
         />
       </div>
 

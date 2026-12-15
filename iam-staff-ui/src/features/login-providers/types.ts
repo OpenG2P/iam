@@ -28,6 +28,12 @@ export interface LoginProvider {
   active?: boolean;
 }
 
+export const LOGIN_CLIENTS: Record<string, string> = {
+  staff: "openg2p-staff",
+  agent: "openg2p-agent",
+  bene: "openg2p-bene",
+};
+
 export interface LoginProviderForm {
   user_type: string;
   provider_name: string;

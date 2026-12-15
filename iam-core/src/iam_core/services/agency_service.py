@@ -23,6 +23,7 @@ class AgencyService:
             application_mnemonic=cleaned,
             application_description=name.strip(),
             user_type=UserType.agent.value,
+            application_type="agent",
             client_status=SyncStatus.PENDING.value,
             group_status=SyncStatus.PENDING.value,
             is_self_registered=True,

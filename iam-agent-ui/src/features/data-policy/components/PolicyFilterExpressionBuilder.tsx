@@ -70,7 +70,7 @@ function ConditionRow({
     const showValue = !usesNoValue(condition.operator);
 
     return (
-        <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1.2fr)_auto] gap-3 items-center rounded-[10px] border border-[#ED7C22]/30 bg-[#F3F1E4] px-4 py-2">
+        <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1.2fr)_auto] gap-3 items-center rounded-[10px] border border-[#000000]/30 bg-[#FAFAFA] px-4 py-2">
             <FilterSelect
                 options={fieldOptions}
                 value={condition.field_id}
@@ -117,7 +117,7 @@ function ConditionRow({
                 type="button"
                 onClick={onRemove}
                 disabled={disabled}
-                className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-[10px] text-[#A1A1A1] hover:bg-[#F3F1E4] hover:text-red-500 disabled:opacity-50"
+                className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-[10px] text-[#969696] hover:bg-[#FAFAFA] hover:text-red-500 disabled:opacity-50"
                 title={t('remove')}
             >
                 <X size={18} />
@@ -156,7 +156,7 @@ function GroupEditor({
 
     return (
         <div
-            className={`space-y-3 ${depth > 0 ? 'ml-3 border-l-2 border-[#ED7C22]/40 pl-3' : ''}`}
+            className={`space-y-3 ${depth > 0 ? 'ml-3 border-l-2 border-[#000000]/40 pl-3' : ''}`}
         >
             <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="min-w-[10rem] max-w-xs shrink-0">
@@ -171,7 +171,7 @@ function GroupEditor({
                             disabled={disabled}
                         />
                     </div>
-                    <p className="mt-1 text-sm text-[#A1A1A1] leading-snug">
+                    <p className="mt-1 text-sm text-[#969696] leading-snug">
                         {group.operator === 'AND'
                             ? t('filter_combine_rules_and_hint')
                             : t('filter_combine_rules_or_hint')}
@@ -188,7 +188,7 @@ function GroupEditor({
                                 children: [...group.children, createEmptyCondition()],
                             })
                         }
-                        className="text-sm font-semibold text-[#ED7C22] hover:underline disabled:opacity-50"
+                        className="text-sm font-semibold text-[#000000] hover:underline disabled:opacity-50"
                     >
                         + {t('condition')}
                     </button>
@@ -222,7 +222,7 @@ function GroupEditor({
                             type="button"
                             onClick={onReset}
                             disabled={disabled}
-                            className="text-sm font-semibold text-[#A1A1A1] hover:underline disabled:opacity-50"
+                            className="text-sm font-semibold text-[#969696] hover:underline disabled:opacity-50"
                         >
                             {t('reset_filter')}
                         </button>

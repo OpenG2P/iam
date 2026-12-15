@@ -21,9 +21,11 @@ celery_app = Celery(
     include=["openg2p_iam_celery_beat.tasks"],
 )
 celery_app.conf.timezone = "UTC"
+celery_app.conf.task_default_queue = _config.beat_queue
 celery_app.conf.beat_schedule = {
     "provision_users_beat": {
         "task": "iam.provision_users_beat",
         "schedule": _config.provision_users_beat_seconds,
+        "options": {"queue": _config.beat_queue},
     },
 }

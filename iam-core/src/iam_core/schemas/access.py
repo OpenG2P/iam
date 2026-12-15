@@ -13,3 +13,12 @@ class RoleLookup(BaseModel):
 class PermissionsLookupResponse(BaseModel):
     # client_id -> permission mnemonics for that client's roles only
     permissions: dict[str, list[str]] = Field(default_factory=dict)
+
+
+class AgencyApplicationAccessRequest(BaseModel):
+    agency_id: str
+    application_mnemonic: str
+
+
+class AgencyApplicationAccessResponse(BaseModel):
+    allowed: bool = True

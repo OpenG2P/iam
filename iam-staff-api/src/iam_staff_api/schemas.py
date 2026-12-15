@@ -375,6 +375,8 @@ class ApplicationsListPayload(BaseModel):
 
     user_type: Optional[str] = None
     application_type: Optional[str | List[str]] = None
+    # Applications page: every audience except agency rows. Agencies stay on their own page.
+    catalog: bool = False
 
 
 class GetApplicationsRequestBody(G2PRequestBody):
@@ -651,6 +653,26 @@ class CreateAgencyResponse(BaseModel):
     agency_id: str
     client_status: str
     group_status: str
+
+
+class AgencyApplicationsBody(BaseModel):
+    agency_id: str
+
+
+class SetAgencyApplicationsBody(BaseModel):
+    agency_id: str
+    application_mnemonics: list[str] = []
+
+
+class AgencyApplicationItem(BaseModel):
+    id: int
+    application_mnemonic: str
+    application_description: str | None = None
+    granted: bool = False
+
+
+class AgencyApplicationsResponse(BaseModel):
+    items: list[AgencyApplicationItem]
 
 
 class SetAgencyActiveBody(BaseModel):

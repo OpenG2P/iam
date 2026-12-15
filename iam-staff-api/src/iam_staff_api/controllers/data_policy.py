@@ -22,7 +22,9 @@ from iam_core.schemas.data_policy import (
     RemovePolicyResponseBody,
     RemovePolicyResponsePayload,
 )
+from iam_core.models.application import Application
 from iam_core.services.data_policy_service import DataPolicyService
+from iam_core.user_auth.helpers.data_policy_role_helper import AGC_ROLE_PREFIX
 from iam_core.user_auth.decorators import require_permissions
 from openg2p_fastapi_common.controller import BaseController
 from openg2p_fastapi_common.errors.http_exceptions import BadRequestError
@@ -100,11 +102,23 @@ class DataPolicyController(BaseController):
 
             session_maker = get_async_session_maker()
             async with session_maker() as session:
+                # Agency lists show AGC_ only. AGT_ is created from the agent UI.
+                mnemonic_prefix = None
+                if (
+                    not payload.include_all
+                    and payload.application_id is not None
+                    and payload.registry_application_id is None
+                ):
+                    application = await session.get(Application, payload.application_id)
+                    if application is not None and application.is_agency:
+                        mnemonic_prefix = AGC_ROLE_PREFIX
                 policies, total = await self._service.get_all_policies(
                     session,
                     application_id=payload.application_id,
                     policy_target=payload.policy_target.value if payload.policy_target else None,
                     register_id=payload.register_id,
+                    registry_application_id=payload.registry_application_id,
+                    mnemonic_prefix=mnemonic_prefix,
                 )
             return self.helper.construct_payload_response(
                 request,

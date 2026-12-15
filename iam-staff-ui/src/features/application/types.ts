@@ -74,7 +74,8 @@ export type TabId =
   | "permissions"
   | "role-permissions"
   | "data-policies"
-  | "users";
+  | "users"
+  | "agency-applications";
 
 export interface TabDefinition {
   id: TabId;

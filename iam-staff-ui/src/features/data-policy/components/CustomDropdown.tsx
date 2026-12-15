@@ -186,7 +186,7 @@ export default function CustomDropdown({
             <div
                 ref={menuRef}
                 role="listbox"
-                className="fixed z-200 flex flex-col bg-[#FFFFFF] border border-[#ED7C22] rounded-[10px] shadow-lg overflow-hidden"
+                className="fixed z-[1000] flex flex-col bg-[#FFFFFF] border border-[#ED7C22] rounded-[10px] shadow-lg overflow-hidden"
                 style={{
                     ...(menuPosition.placement === 'bottom'
                         ? { top: menuPosition.top }

@@ -131,7 +131,11 @@ class DataLoader:
         return coerced_rows
 
     async def seed_login_providers(self, session: AsyncSession) -> None:
-        rows = self.load_dataset()
+        rows = [
+            row
+            for row in self.load_dataset()
+            if row.get("client_id") in {"openg2p-staff", "openg2p-agent", "openg2p-bene"}
+        ]
         if not rows:
             return
 
