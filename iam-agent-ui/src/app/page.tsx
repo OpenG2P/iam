@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "react-toastify";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -44,6 +44,7 @@ type AgentUser = {
   last_name: string;
   sync_status: string;
   roles: string[];
+  client_roles?: Record<string, string[]>;
 };
 
 // type AgencyRole = {
@@ -100,7 +101,7 @@ function StaffTable({
         <thead>
           <tr>
             {columns.map((column) => (
-              <th key={column} className="border-b border-gray-200 px-9 pb-3 text-left text-[16px] font-semibold tracking-wider text-[#ED7C22]">
+              <th key={column} className="border-b border-gray-200 px-9 pb-3 text-left text-[16px] font-semibold tracking-wider text-[#000000]">
                 {column}
               </th>
             ))}
@@ -115,7 +116,7 @@ function StaffTable({
             rows.map((row, index) => (
               <tr
                 key={row.key}
-                className={`${index % 2 === 1 ? "bg-white" : "bg-gray-50"}${row.onClick || onRowClick ? " cursor-pointer hover:bg-[#F3F1E4]" : ""}`}
+                className={`${index % 2 === 1 ? "bg-white" : "bg-gray-50"}${row.onClick || onRowClick ? " cursor-pointer hover:bg-[#EEF0F8]" : ""}`}
                 onClick={() => (row.onClick ? row.onClick() : onRowClick?.(row.key))}
               >
                 {row.cells.map((cell, cellIndex) => (
@@ -129,6 +130,23 @@ function StaffTable({
         </tbody>
       </table>
       {footer}
+    </div>
+  );
+}
+
+function AssignmentList({ title, items, empty }: { title: string; items: string[]; empty: string }) {
+  return (
+    <div>
+      <p className="mb-2 text-[16px] font-medium text-[#1B2133]">{title}</p>
+      {items.length === 0 ? (
+        <p className="rounded-[10px] border border-[#D8DCE6] bg-[#F6F7FB] px-4 py-3 text-[16px] text-[#5C6478]">{empty}</p>
+      ) : (
+        <ul className="grid gap-1 rounded-[10px] border border-[#D8DCE6] bg-[#F6F7FB] px-4 py-3">
+          {items.map((item) => (
+            <li key={item} className="text-[16px] text-[#1B2133]">{item}</li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -172,7 +190,7 @@ export default function UsersPage() {
     () => registries.find((item) => String(item.id) === String(registryAppId)),
     [registries, registryAppId],
   );
-  const registerApiUrl = selectedRegistry?.agent_api_url || null;
+  const registerApiUrl = selectedRegistry?.api_url || null;
   const { registers, loading: registersLoading } = useAllRegister(registerApiUrl, 1, 100);
 
   const agencyPolicies = useMemo(
@@ -310,9 +328,7 @@ export default function UsersPage() {
   }, [menu]);
 
   function openAdd() {
-    setSelected(null);
-    setForm(emptyForm);
-    setMode("add");
+    router.push("/users/create");
   }
 
   function openUser(nextMode: "view" | "edit" | "delete", user: AgentUser) {
@@ -449,7 +465,7 @@ export default function UsersPage() {
         {menu === "users" && (
           <button
             type="button"
-            className="rounded-[10px] bg-(--color-accent) inline-flex items-center gap-2 px-4 py-2 text-[16px] font-medium text-black transition-colors duration-150 cursor-pointer hover:bg-(--color-accent-hover)"
+            className="rounded-[10px] bg-(--color-accent) inline-flex items-center gap-2 px-4 py-2 text-[16px] font-medium text-white transition-colors duration-150 cursor-pointer hover:bg-(--color-accent-hover)"
             onClick={openAdd}
           >
             <Plus size={18} strokeWidth={3} aria-hidden />
@@ -491,7 +507,7 @@ export default function UsersPage() {
             )}
             <button
               type="button"
-              className="rounded-[10px] bg-(--color-accent) px-4 py-2 text-[16px] font-medium text-black transition-colors duration-150 hover:bg-(--color-accent-hover) disabled:opacity-50 cursor-pointer"
+              className="rounded-[10px] bg-(--color-accent) inline-flex items-center gap-2 px-4 py-2 text-[16px] font-medium text-white transition-colors duration-150 cursor-pointer hover:bg-(--color-accent-hover) disabled:opacity-50"
               disabled={!canListAgentPolicies}
               onClick={() =>
                 router.push(
@@ -501,6 +517,7 @@ export default function UsersPage() {
                 )
               }
             >
+              <Plus size={18} strokeWidth={3} aria-hidden />
               {t("add")}
             </button>
           </div>
@@ -602,9 +619,9 @@ export default function UsersPage() {
               statusLabel(t, user.sync_status),
               <div key="actions" className="flex gap-2" onClick={(event) => event.stopPropagation()}>
                 {/* View button removed — row click opens view.
-                <button type="button" className="rounded-[10px] bg-[#e1e1e1] px-4 py-2 text-[16px] font-medium text-black/50" onClick={() => openUser("view", user)}>{t("view")}</button>
+                <button type="button" className="rounded-[10px] bg-[#969696] px-4 py-2 text-[16px] font-medium text-black/50" onClick={() => openUser("view", user)}>{t("view")}</button>
                 */}
-                <button type="button" className="rounded-[10px] bg-black px-4 py-2 text-[16px] font-medium text-white cursor-pointer" onClick={() => openUser("edit", user)}>{t("edit")}</button>
+                <button type="button" className="rounded-[10px] bg-(--color-accent) px-4 py-2 text-[16px] font-medium text-white cursor-pointer hover:bg-(--color-accent-hover)" onClick={() => router.push(`/users/${user.id}/edit`)}>{t("edit")}</button>
                 <button type="button" className="rounded-[10px] bg-[rgba(192,57,43,0.1)] px-4 py-2 text-[16px] font-medium text-[#c0392b] cursor-pointer" onClick={() => openUser("delete", user)}>{t("delete")}</button>
               </div>,
             ],
@@ -629,15 +646,17 @@ export default function UsersPage() {
       {mode && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setMode(null)}>
           <div
-            className="max-h-[80vh] w-full max-w-150 overflow-y-auto rounded-[10px] border-4 border-[#EABB13] bg-white p-8 shadow-lg"
+            className="max-h-[80vh] w-full max-w-150 overflow-y-auto rounded-[10px] border-4 border-[#000000] bg-white p-8 shadow-lg"
             onClick={(event) => event.stopPropagation()}
             role="dialog"
           >
             <div className="mb-6 flex items-center justify-between">
-              <h2 className="text-[22px] font-bold text-[#ED7C22]">
+              <h2 className="text-[22px] font-bold text-[#000000]">
                 {mode === "add" ? t("addUser") : mode === "edit" ? t("editUser") : mode === "delete" ? t("deleteUser") : t("viewUser")}
               </h2>
-              <button type="button" className="text-[28px] leading-none text-gray-500 cursor-pointer" onClick={() => setMode(null)}>X</button>
+              <button type="button" className="cursor-pointer text-[#1C2430] hover:text-black" aria-label="Close" onClick={() => setMode(null)}>
+                <X size={22} strokeWidth={2.5} />
+              </button>
             </div>
             <form onSubmit={save} className="grid gap-4">
               {mode !== "view" && (
@@ -671,25 +690,36 @@ export default function UsersPage() {
                     <input className={fieldClass} type="email" value={form.email} disabled />
                   </label>
                   <div className="grid gap-4">
+                    <AssignmentList
+                      title={t("navAgencyDataPolicies")}
+                      items={(selected?.roles || []).filter((role) => role.startsWith("AGC_"))}
+                      empty={t("noAgencyDataPolicies")}
+                    />
+                    <AssignmentList
+                      title={t("navAgentDataPolicies")}
+                      items={(selected?.roles || []).filter((role) => role.startsWith("AGT_"))}
+                      empty={t("noAgentDataPolicies")}
+                    />
                     <div>
-                      <p className="mb-2 text-[16px] font-medium">{t("navAgencyDataPolicies")}</p>
-                      <pre className="overflow-auto rounded-[10px] bg-[#F3F1E4] p-4 text-[14px]">
-                        {JSON.stringify(
-                          (selected?.roles || []).filter((role) => role.startsWith("AGC_")),
-                          null,
-                          2,
+                      <p className="mb-2 text-[16px] font-medium text-[#1B2133]">{t("roles")}</p>
+                      <div className="grid gap-3">
+                        {Object.entries(selected?.client_roles || {}).filter(([clientId]) => clientId !== "agent-app").length === 0 ? (
+                          <p className="rounded-[10px] border border-[#D8DCE6] bg-[#F6F7FB] px-4 py-3 text-[16px] text-[#5C6478]">{t("noRoles")}</p>
+                        ) : (
+                          Object.entries(selected?.client_roles || {})
+                            .filter(([clientId]) => clientId !== "agent-app")
+                            .map(([clientId, roles]) => (
+                              <div key={clientId} className="rounded-[10px] border border-[#D8DCE6] bg-[#F6F7FB] px-4 py-3">
+                                <p className="mb-2 text-[16px] font-medium text-[#2A6FDB]">{clientId}</p>
+                                <ul className="grid gap-1">
+                                  {roles.map((role) => (
+                                    <li key={role} className="text-[16px] text-[#1B2133]">{role}</li>
+                                  ))}
+                                </ul>
+                              </div>
+                            ))
                         )}
-                      </pre>
-                    </div>
-                    <div>
-                      <p className="mb-2 text-[16px] font-medium">{t("navAgentDataPolicies")}</p>
-                      <pre className="overflow-auto rounded-[10px] bg-[#F3F1E4] p-4 text-[14px]">
-                        {JSON.stringify(
-                          (selected?.roles || []).filter((role) => role.startsWith("AGT_")),
-                          null,
-                          2,
-                        )}
-                      </pre>
+                      </div>
                     </div>
                   </div>
                 </>
@@ -719,14 +749,14 @@ export default function UsersPage() {
                 </div>
               )}
               <div className="flex justify-end gap-3">
-                <button type="button" className="rounded-[10px] bg-[#e1e1e1] px-4 py-2" onClick={() => setMode(null)}>{t("cancel")}</button>
+                <button type="button" className="rounded-[10px] bg-[#E8EDF1] px-4 py-2 text-[#1C2430]" onClick={() => setMode(null)}>{t("cancel")}</button>
                 {mode === "delete" && (
                   <button type="button" className="rounded-[10px] bg-red-600 px-4 py-2 text-white cursor-pointer" disabled={saving} onClick={deleteUser}>
                     {t("delete")}
                   </button>
                 )}
                 {mode !== "view" && mode !== "delete" && (
-                  <button type="submit" className="rounded-[10px] bg-black px-4 py-2 text-white cursor-pointer" disabled={saving}>
+                  <button type="submit" className="rounded-[10px] bg-(--color-accent) px-4 py-2 text-white cursor-pointer hover:bg-(--color-accent-hover) disabled:opacity-50" disabled={saving}>
                     {saving ? t("saving") : t("save")}
                   </button>
                 )}

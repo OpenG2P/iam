@@ -68,7 +68,9 @@ def test_apply_login_provider_values_substitutes_client_secret():
         "get_config",
         return_value=MagicMock(data_client_secrets={"secret_key": "actual-secret"}),
     ):
-        rows = loader.apply_login_provider_values([{"client_secret": "secret_key"}])
+        rows = loader.apply_login_provider_values(
+            [{"client_id": "openg2p-staff", "client_secret": "secret_key"}]
+        )
     assert rows[0]["client_secret"] == "actual-secret"
 
 

@@ -6,11 +6,15 @@ class CreateAgentBody(BaseModel):
     last_name: str
     email: str
     roles: list[str] = []
+    # Keycloak client id -> role mnemonics. agent-app holds AGC_/AGT_.
+    # Registry agent applications hold their own roles.
+    client_roles: dict[str, list[str]] | None = None
 
 
 class AssignRolesBody(BaseModel):
     user_id: str
-    roles: list[str]
+    roles: list[str] = []
+    client_roles: dict[str, list[str]] | None = None
 
 
 class ListUsersBody(BaseModel):
@@ -27,6 +31,7 @@ class AgentUserResponse(BaseModel):
     enabled: str
     sync_status: str
     roles: list[str] = []
+    client_roles: dict[str, list[str]] = {}
     keycloak_user_id: str | None = None
 
 
@@ -106,18 +111,50 @@ class AssignRolesResponse(BaseModel):
 class AgencyResponse(BaseModel):
     agency_id: str
     name: str | None = None
-    # Optional legacy agency-level URL; prefer registry agent_api_url for AGT_ builders.
-    staff_api_url: str | None = None
-    agent_api_url: str | None = None
+    api_url: str | None = None
 
 
 class RegistryApplicationItem(BaseModel):
     id: int
     application_mnemonic: str
     application_description: str | None = None
-    staff_api_url: str | None = None
-    agent_api_url: str | None = None
+    api_url: str | None = None
 
 
 class RegistryApplicationsResponse(BaseModel):
     items: list[RegistryApplicationItem] = []
+
+
+class ApplicationRoleItem(BaseModel):
+    role_mnemonic: str
+    role_description: str | None = None
+
+
+class ApplicationRolesItem(BaseModel):
+    application_mnemonic: str
+    application_description: str | None = None
+    roles: list[ApplicationRoleItem] = []
+
+
+class ApplicationRolesResponse(BaseModel):
+    items: list[ApplicationRolesItem] = []
+
+
+class ApplicationItem(BaseModel):
+    id: int
+    application_mnemonic: str
+    user_type: str
+    application_type: str
+    application_description: str | None = None
+    application_url: str | None = None
+    api_url: str | None = None
+    icon_base64: str | None = None
+    order: int | None = None
+
+
+class ApplicationsResponse(BaseModel):
+    items: list[ApplicationItem] = []
+
+
+class ListApplicationsBody(BaseModel):
+    application_type: str | list[str] | None = None

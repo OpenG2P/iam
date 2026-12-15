@@ -20,7 +20,8 @@ class StartAuthTransactionResponse(BaseModel):
 
 class LoginProviderByIssuerResponse(BaseModel):
     id: int | None = None
-    application_type: str | None = None
+    user_type: str | None = None
+    refresh_token_enabled: bool = True
     issuer: str
     jwks_uri: str | None = None
     server_metadata_url: str | None = None

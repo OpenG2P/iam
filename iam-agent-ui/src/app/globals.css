@@ -1,15 +1,16 @@
 @import "tailwindcss";
 
 :root {
-  --color-yellow: #f5bb1a;
-  --color-black: #061327;
+  --color-yellow: #2a6fdb;
+  --color-black: #1b2133;
   --color-white: #ffffff;
-  --color-grey: #c4c4c4;
-  --color-light-grey: #f6f6f6;
+  --color-grey: #d8dce6;
+  --color-light-grey: #f4f5f8;
   --color-bg: var(--color-light-grey);
   --color-text: var(--color-black);
-  --color-accent: var(--color-yellow);
-  --color-accent-hover: #e0a800;
+  --color-accent: #2a6fdb;
+  --color-accent-hover: #1f5bb8;
+  --color-sidebar: #374151;
   --sidebar-width: 280px;
 }
 

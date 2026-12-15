@@ -6,10 +6,10 @@ _config = Settings.get_config()
 
 from iam_core.helpers.migration_lock import migrate_locked
 from iam_core.models import LoginProvider
-from iam_core.models.enum import ApplicationType
 from iam_core.user_auth.app import Initializer as AuthInitializer
-from iam_core.user_auth.middleware import ValidateAndRefreshTokenMiddleware
+from iam_core.user_auth.middleware import BeneficiaryAuthMiddleware
 
+from .controllers.applications import ApplicationsController
 from .controllers.auth_controller import AuthController
 
 
@@ -17,12 +17,10 @@ class Initializer(AuthInitializer):
     def initialize(self, **kwargs):
         super().initialize()
 
-        self.return_app().add_middleware(
-            ValidateAndRefreshTokenMiddleware,
-            application_types=[ApplicationType.BENEFICIARY.value],
-        )
+        self.return_app().add_middleware(BeneficiaryAuthMiddleware)
 
         AuthController().post_init()
+        ApplicationsController().post_init()
 
     def migrate_database(self, args):
         super().migrate_database(args)

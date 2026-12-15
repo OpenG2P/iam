@@ -12,7 +12,7 @@ from openg2p_fastapi_common.errors.http_exceptions import BadRequestError
 from openg2p_fastapi_common.service import BaseService
 
 from ..models import DataPolicy, Application, Role
-from ..models.enum import ApplicationType
+from ..models.application import agency_row, agent_registry_row
 from ..schemas.data_policy import (
     PolicyFilterGroup,
     PolicyTarget,
@@ -57,6 +57,8 @@ class DataPolicyService(BaseService):
         application_id: int | None = None,
         policy_target: str | None = None,
         register_id: str | None = None,
+        registry_application_id: int | None = None,
+        mnemonic_prefix: str | None = None,
     ) -> tuple[list[DataPolicyData], int]:
         stmt = (
             select(DataPolicy)
@@ -72,6 +74,10 @@ class DataPolicyService(BaseService):
             stmt = stmt.where(DataPolicy.policy_target == policy_target)
         if register_id is not None:
             stmt = stmt.where(DataPolicy.register_id == register_id)
+        if registry_application_id is not None:
+            stmt = stmt.where(DataPolicy.registry_application_id == registry_application_id)
+        if mnemonic_prefix:
+            stmt = stmt.where(DataPolicy.policy_mnemonic.startswith(mnemonic_prefix))
         if current_page is not None and page_size is not None:
             stmt = stmt.offset((current_page - 1) * page_size).limit(page_size)
 
@@ -82,6 +88,10 @@ class DataPolicyService(BaseService):
             count_stmt = count_stmt.where(DataPolicy.policy_target == policy_target)
         if register_id is not None:
             count_stmt = count_stmt.where(DataPolicy.register_id == register_id)
+        if registry_application_id is not None:
+            count_stmt = count_stmt.where(DataPolicy.registry_application_id == registry_application_id)
+        if mnemonic_prefix:
+            count_stmt = count_stmt.where(DataPolicy.policy_mnemonic.startswith(mnemonic_prefix))
         total = (await session.execute(count_stmt)).scalar_one()
         result = await session.execute(stmt)
         policies = result.scalars().all()
@@ -142,7 +152,7 @@ class DataPolicyService(BaseService):
         session.add(policy)
         await session.flush()
         await session.refresh(policy)
-        return self._to_policy_data(policy, ("pending", None))
+        return self._to_policy_data(policy, ("PENDING", None))
 
     async def remove_policy(
         self,
@@ -176,7 +186,7 @@ class DataPolicyService(BaseService):
         application_id = await session.scalar(
             select(Application.id).where(
                 Application.application_mnemonic == agency_id,
-                Application.application_type == ApplicationType.AGENT.value,
+                agency_row(),
                 Application.active.is_(True),
             )
         )
@@ -241,9 +251,8 @@ class DataPolicyService(BaseService):
             registry_app_id = await session.scalar(
                 select(Application.id).where(
                     Application.application_mnemonic == registry_mnemonic,
-                    Application.application_type == ApplicationType.STAFF.value,
                     Application.active.is_(True),
-                    Application.is_registry.is_(True),
+                    agent_registry_row(),
                 )
             )
 

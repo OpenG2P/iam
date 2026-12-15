@@ -157,7 +157,7 @@ iamStaffPortalApi:
       providerName: "Keycloak"
       description: "Login with Keycloak"
       realm: "staff"
-      clientId: "staff-portal"
+      clientId: "openg2p-staff"
       clientSecret: "staff_portal_secret"
       tokenEndpointAuthMethod: "client_secret_basic"
       scope: "openid profile email"
@@ -386,19 +386,8 @@ iamAgentPortalApi:
       providerName: "Keycloak"
       description: "Agent portal (web)"
       realm: "agent"
-      clientId: "agent-portal"
+      clientId: "openg2p-agent"
       clientSecret: "agent_portal_secret"
-      tokenEndpointAuthMethod: "client_secret_basic"
-      scope: "openid profile email"
-      enablePkce: true
-      active: true
-    - id: 11
-      userType: "agent"
-      providerName: "Keycloak"
-      description: "Agent app (mobile)"
-      realm: "agent"
-      clientId: "agent-app"
-      clientSecret: "agent_app_secret"
       tokenEndpointAuthMethod: "client_secret_basic"
       scope: "openid profile email"
       enablePkce: true
@@ -538,6 +527,164 @@ iamAgentPortalApi:
       enabled: false
 
 # ---------------------------------------------------------------------------
+# Beneficiary API. Login is eSignet, not Keycloak. Shares the IAM database.
+# eSignet refresh is off on login_providers.refresh_token_enabled, not an env flag.
+# ---------------------------------------------------------------------------
+iamBeneApi:
+  enabled: false
+  nameOverride: iam-bene-api
+  hostname: 'bene-{{ tpl .Values.global.iamHostname $ }}'
+  replicaCount: 1
+
+  autoscaling:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 80
+    targetMemoryUtilizationPercentage: 80
+
+  updateStrategy:
+    type: RollingUpdate
+
+  serviceAccount:
+    create: false
+    name: ""
+
+  image:
+    repository: openg2p/iam-bene-api
+    tag: "1.5.0"
+    pullPolicy: Always
+
+  podSecurityContext:
+    enabled: false
+
+  containerSecurityContext:
+    enabled: false
+
+  openapiRootPath: /
+  containerPort: 8000
+
+  service:
+    type: ClusterIP
+    port: 80
+    externalTrafficPolicy: Cluster
+
+  istio:
+    enabled: true
+    virtualservice:
+      enabled: true
+      host: '{{ tpl .Values.iamBeneApi.hostname $ }}'
+      gateway: "internal"
+      destination: ""
+      destinationPort: '{{ .Values.iamBeneApi.service.port }}'
+      prefix: '{{ .Values.openapiRootPath }}/'
+      rewriteUri: "/"
+    gateway:
+      enabled: false
+      host: '{{ tpl .Values.iamBeneApi.hostname $ }}'
+      ingressController:
+        istio: ingressgateway
+      httpTlsRedirect: false
+      httpEnabled: true
+      httpsEnabled: false
+      tls:
+        mode: SIMPLE
+        credentialName: ""
+
+  loginProviders:
+    - id: 20
+      userType: "bene"
+      providerName: "Keycloak"
+      description: "Beneficiary portal"
+      realm: "beneficiary"
+      clientId: "openg2p-bene"
+      clientSecret: "bene_portal_secret"
+      tokenEndpointAuthMethod: "client_secret_basic"
+      scope: "openid profile email"
+      enablePkce: true
+      active: true
+
+  dataMountPath: /opt/iam-bene-portal-data
+
+  envVars:
+    IAM_BENE_DB_DRIVER: "postgresql+asyncpg"
+    IAM_BENE_DB_HOSTNAME: '{{ .Values.global.postgresqlHost }}'
+    IAM_BENE_DB_DBNAME: '{{ tpl .Values.global.iamDB $ }}'
+    IAM_BENE_DB_PORT: '{{ .Values.global.iamDBPort }}'
+    IAM_BENE_DB_USERNAME: '{{ tpl .Values.global.iamDBUser $ }}'
+    IAM_BENE_OPENAPI_ROOT_PATH: '{{ .Values.openapiRootPath }}'
+    IAM_BENE_LOGIN_PROVIDERS_TABLE_ENABLED: true
+    IAM_BENE_LOGIN_PROVIDERS_TABLE_NAME: "login_providers"
+    IAM_BENE_AUTH_REDIS_URL: 'redis://{{ tpl .Values.global.redisInstallationName $ }}-master:6379/0'
+    IAM_BENE_AUTH_TRANSACTION_STORE_BACKEND: "redis"
+    IAM_BENE_AUTH_BENEFICIARY_PROFILE_REDIS_URL: 'redis://commons-redis-bene-profile-master:6379/0'
+    IAM_BENE_AUTH_ENABLED: true
+    IAM_BENE_CSRF_ENABLED: false
+    IAM_BENE_AUTH_VERIFY_SSL: false
+    IAM_BENE_AUTH_COOKIE_HTTPONLY: true
+    IAM_BENE_AUTH_COOKIE_SECURE: true
+    IAM_BENE_AUTH_COOKIE_PATH: "/"
+    IAM_BENE_AUTH_COOKIE_DOMAIN: '{{ tpl .Values.global.authCookieDomain $ }}'
+    # Prefix is prepended as-is. The hyphen is part of the value.
+    IAM_BENE_AUTH_COOKIE_PREFIX: 'bene-'
+    IAM_BENE_AUTH_COOKIE_MAX_AGE: '{{ .Values.global.authRefreshTokenTtlSeconds }}'
+    IAM_BENE_AUTH_COOKIE_SET_EXPIRES: true
+    IAM_BENE_CORS_ALLOW_ORIGINS: '["*"]'
+
+  envVarsFrom:
+    IAM_BENE_DB_PASSWORD:
+      secretKeyRef:
+        name: '{{ tpl .Values.global.iamDBSecret $ }}'
+        key: '{{ tpl .Values.global.iamDBUserPasswordKey $ }}'
+
+  startupProbe:
+    enabled: true
+    httpGet:
+      path: /ping
+      port: http
+    initialDelaySeconds: 0
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 30
+    successThreshold: 1
+
+  livenessProbe:
+    enabled: true
+    httpGet:
+      path: /ping
+      port: http
+    initialDelaySeconds: 20
+    periodSeconds: 30
+    timeoutSeconds: 5
+    failureThreshold: 6
+    successThreshold: 1
+
+  readinessProbe:
+    enabled: true
+    httpGet:
+      path: /ping
+      port: http
+    initialDelaySeconds: 0
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 6
+    successThreshold: 1
+
+  postgresCheckerInit:
+    enabled: true
+    image:
+      repository: jbergknoff/postgresql-client
+      tag: latest
+      pullPolicy: IfNotPresent
+    command:
+      - 'sh'
+    args:
+      - '-c'
+      - 'until psql "postgresql://${IAM_BENE_DB_USERNAME}:${IAM_BENE_DB_PASSWORD}@${IAM_BENE_DB_HOSTNAME}:${IAM_BENE_DB_PORT}/${IAM_BENE_DB_DBNAME}" -c "SELECT 1" > /dev/null 2>&1; do echo "Waiting for database ${IAM_BENE_DB_DBNAME} to be ready..."; sleep 3; done'
+    containerSecurityContext:
+      enabled: false
+
+# ---------------------------------------------------------------------------
 # Celery — one image. The worker consumes iam_celery. Beat claims pending users.
 # ---------------------------------------------------------------------------
 iamCelery:
@@ -593,7 +740,7 @@ iamCelery:
     replicaCount: 1
     envVars:
       CELERY_APP: 'openg2p_iam_celery_beat.main:celery_app'
-      CELERY_OPTS: 'worker --beat --loglevel=info -Q celery --schedule=/tmp/celerybeat-schedule'
+      CELERY_OPTS: 'worker --beat --loglevel=info -Q iam_celery_beat --schedule=/tmp/celerybeat-schedule'
 
 # ---------------------------------------------------------------------------
 # keycloak-init — IAM clients/roles in existing `staff` and `agent` realms.

@@ -1,4 +1,4 @@
-"""Login routes shared by the staff and agency APIs. The application type selects the providers."""
+"""Login routes shared by the staff and agency APIs. The user type selects the providers."""
 
 from urllib.parse import urlencode
 
@@ -16,9 +16,9 @@ from iam_core.user_auth.oidc_client import OidcClient
 
 
 class AuthController(BaseController):
-    def __init__(self, application_type: str, **kwargs):
+    def __init__(self, user_type: str | list[str], **kwargs):
         super().__init__(**kwargs)
-        self.application_type = application_type
+        self.user_types = [user_type] if isinstance(user_type, str) else list(user_type)
         self.provider_repository = ProviderRepository.get_component()
         self.router.prefix += "/auth"
         self.router.tags += ["/auth"]
@@ -59,7 +59,7 @@ class AuthController(BaseController):
             provider = await repository.get_by_id(int(text))
         else:
             provider = await repository.get_by_client_id(text)
-        if provider is None or getattr(provider, "application_type", None) != self.application_type:
+        if provider is None or getattr(provider, "user_type", None) not in self.user_types:
             raise UnauthorizedError("G2P-AUT-401", "Invalid Login Provider Id")
         return provider
 
@@ -85,9 +85,9 @@ class AuthController(BaseController):
 
         repository = self.provider_repository or ProviderRepository()
         login_provider = await repository.get_by_iss(issuer)
-        if not login_provider or getattr(login_provider, "application_type", None) not in (
+        if not login_provider or getattr(login_provider, "user_type", None) not in (
             None,
-            self.application_type,
+            *self.user_types,
         ):
             raise UnauthorizedError("G2P-AUT-401", "Invalid issuer")
 
@@ -120,7 +120,7 @@ class AuthController(BaseController):
         return Response(status_code=200)
 
     async def get_login_providers(self) -> LoginProviderHttpResponse:
-        return await self.auth_service.get_login_providers(self.application_type)
+        return await self.auth_service.get_login_providers(self.user_types)
 
     async def start_authentication_transaction(
         self, id: str, redirect_uri: str = "/"
@@ -144,7 +144,14 @@ class AuthController(BaseController):
             state_value=request.query_params.get("state"),
             code=request.query_params.get("code"),
         )
-        refresh_token = self.auth_service.store_refresh_token(token_response=result["token_response"])
+        refresh_token = self.auth_service.store_refresh_token(
+            token_response=result["token_response"],
+            login_provider=result.get("login_provider"),
+        )
         response = RedirectResponse(result["redirect_uri"])
-        set_auth_cookies(response, result["token_response"], session_id=refresh_token.session_id)
+        set_auth_cookies(
+            response,
+            result["token_response"],
+            session_id=refresh_token.session_id if refresh_token else None,
+        )
         return response

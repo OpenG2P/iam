@@ -1,12 +1,26 @@
+export const REGISTRY_APPLICATION_TYPES = ["SPA-Registry", "IB-Registry", "Domain-Registry"] as const;
+
+export function isRegistryApplication(applicationType?: string | null): boolean {
+  return REGISTRY_APPLICATION_TYPES.includes(
+    applicationType as (typeof REGISTRY_APPLICATION_TYPES)[number],
+  );
+}
+
+export function isAgencyApplication(app?: { user_type?: string | null; application_type?: string | null } | null): boolean {
+  const agent = app?.user_type === "agent";
+  return agent && !isRegistryApplication(app?.application_type);
+}
+
 export interface Application {
   id: number;
   application_mnemonic: string;
+  user_type?: string | null;
   application_type?: string | null;
   application_description?: string | null;
   application_url?: string | null;
   is_registry?: boolean;
-  staff_api_url?: string | null;
-  agent_api_url?: string | null;
+  api_url?: string | null;
+  agent_application_mnemonic?: string | null;
   icon_base64?: string | null;
   icon_mime_type?: string | null;
   order?: number | null;
@@ -60,7 +74,8 @@ export type TabId =
   | "permissions"
   | "role-permissions"
   | "data-policies"
-  | "users";
+  | "users"
+  | "agency-applications";
 
 export interface TabDefinition {
   id: TabId;
@@ -72,8 +87,7 @@ export interface ApplicationForm {
   application_description: string;
   application_url: string;
   is_registry: boolean;
-  staff_api_url: string;
-  agent_api_url: string;
+  api_url: string;
   order: string;
   width: string;
   icon_base64: string;

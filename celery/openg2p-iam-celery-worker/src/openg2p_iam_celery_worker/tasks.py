@@ -13,7 +13,7 @@ from iam_core.helpers.agency import AGENT_APP_CLIENT, AGENT_PORTAL_CLIENT
 from iam_core.models.application import Application
 from iam_core.models.data_policy import DataPolicy
 from iam_core.models.application_permission import ApplicationPermission
-from iam_core.models.enum import ApplicationType, SyncAction, SyncStatus
+from iam_core.models.enum import Realm, SyncAction, SyncStatus, UserType
 from iam_core.models.role import Role
 from iam_core.models.role_permission import RolePermission
 from iam_core.models.user import User
@@ -35,23 +35,23 @@ def _run(coro):
 
 
 def keycloak_realm(realm: str, settings: ProvisioningSettings) -> str:
-    if realm == ApplicationType.STAFF.value:
+    if realm in {Realm.STAFF.value, UserType.staff.value, "staff"}:
         return settings.staff_realm
-    if realm == ApplicationType.AGENT.value:
+    if realm in {Realm.AGENT.value, UserType.agent.value, "agent"}:
         return settings.agent_realm
-    if realm == ApplicationType.BENEFICIARY.value:
+    if realm in {Realm.BENEFICIARY.value, UserType.bene.value, "beneficiary", "bene"}:
         return settings.beneficiary_realm
-    raise BadRequestError(message="realm must be staff, agent, or beneficiary")
+    raise BadRequestError(message="realm must be STAFF, AGENT, or BENEFICIARY")
 
 
 async def _delete_application(session, admin: KeycloakAdmin, application: Application) -> None:
-    realm = keycloak_realm(application.application_type, admin._settings)
+    realm = keycloak_realm(application.user_type, admin._settings)
     try:
         async with httpx.AsyncClient(timeout=20) as http:
             client_uuid = await admin.find_client_uuid(http, realm, application.application_mnemonic)
             if client_uuid:
                 await admin.delete_client(http, realm, client_uuid)
-            if application.application_type == ApplicationType.AGENT.value:
+            if application.is_agency:
                 group_id = await admin.find_group_id(
                     http, admin._settings.agent_realm, application.application_mnemonic
                 )
@@ -93,7 +93,7 @@ def _keycloak_client_for_role(application: Application, role_mnemonic: str) -> s
     application's own Keycloak client (``application_mnemonic``).
     """
     mnemonic = str(role_mnemonic or "")
-    is_agency = application.application_type == ApplicationType.AGENT.value
+    is_agency = application.is_agency
     if is_agency and (mnemonic.startswith(AGC_ROLE_PREFIX) or mnemonic.startswith(AGT_ROLE_PREFIX)):
         return AGENT_APP_CLIENT
     return application.application_mnemonic
@@ -102,7 +102,7 @@ def _keycloak_client_for_role(application: Application, role_mnemonic: str) -> s
 async def _delete_role(session, admin: KeycloakAdmin, role: Role) -> None:
     application = await session.get(Application, role.application_id)
     if application is not None:
-        realm = keycloak_realm(application.application_type, admin._settings)
+        realm = keycloak_realm(application.user_type, admin._settings)
         client_id = _keycloak_client_for_role(application, role.role_mnemonic)
         try:
             async with httpx.AsyncClient(timeout=20) as http:
@@ -130,7 +130,7 @@ async def provision_application_client(session, admin: KeycloakAdmin, applicatio
     if application.client_error == SyncAction.DELETE.value:
         await _delete_application(session, admin, application)
         return
-    realm = keycloak_realm(application.application_type, admin._settings)
+    realm = keycloak_realm(application.user_type, admin._settings)
     name = application.application_description or application.application_mnemonic
     client_id = application.application_mnemonic
     try:
@@ -253,7 +253,7 @@ async def provision_role(session, admin: KeycloakAdmin, role: Role) -> None:
         role.sync_error = "Application does not exist"
         await session.flush()
         return
-    realm = keycloak_realm(application.application_type, admin._settings)
+    realm = keycloak_realm(application.user_type, admin._settings)
     client_id = _keycloak_client_for_role(application, role.role_mnemonic)
     try:
         async with httpx.AsyncClient(timeout=20) as http:

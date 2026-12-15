@@ -8,7 +8,7 @@ from openg2p_fastapi_common.controller import BaseController
 from openg2p_fastapi_common.errors.http_exceptions import BadRequestError
 
 from iam_core.models import User
-from iam_core.models.enum import ApplicationType, SyncAction, SyncStatus
+from iam_core.models.enum import Realm, SyncAction, SyncStatus
 from iam_core.services.data_policy_service import DataPolicyService
 from iam_core.services.user_service import UserService
 from iam_core.user_auth.decorators import require_permissions
@@ -55,7 +55,7 @@ class UsersController(BaseController):
             )
             user = await self._service.create_user(
                 session,
-                realm=ApplicationType.AGENT.value,
+                realm=Realm.AGENT.value,
                 email=body.email,
                 first_name=body.first_name,
                 last_name=body.last_name,
@@ -68,7 +68,7 @@ class UsersController(BaseController):
         return CreateAgencyAdminResponse(
             id=user_id,
             agency_id=body.agency_id,
-            sync_status="pending",
+            sync_status="PENDING",
         )
 
     @require_permissions({"application:view"})
@@ -118,7 +118,7 @@ class UsersController(BaseController):
             if any(mnemonic not in known_mnemonics for mnemonic in wanted):
                 raise BadRequestError(message="Policy does not exist")
             user = await session.get(User, body.user_id)
-            if user is None or user.realm != ApplicationType.STAFF.value or not user.keycloak_user_id:
+            if user is None or user.realm != Realm.STAFF.value or not user.keycloak_user_id:
                 raise BadRequestError(message="User is not a staff user yet")
             names = [f"{DP_ROLE_PREFIX}{mnemonic}" for mnemonic in wanted]
             clients = list(user.keycloak_clients or [])

@@ -32,7 +32,7 @@ export default function ApplicationTab({
   const t = useTranslations();
   const { can } = useRbac();
   const isSelfRegistered = app.is_self_registered ?? false;
-  const isAgent = app.application_type === "agent";
+  const isAgent = app.user_type === "agent";
   const isDisabled = isSelfRegistered || !can("application:edit") || saving;
 
   return (
@@ -139,25 +139,12 @@ export default function ApplicationTab({
           />
 
           <InputField
-            label={t("staffApiUrl")}
-            value={appForm.staff_api_url}
+            label={t("apiUrl")}
+            value={appForm.api_url}
             onChange={(value) =>
               setAppForm((f: typeof appForm) => ({
                 ...f,
-                staff_api_url: value,
-              }))
-            }
-            disabled={isDisabled}
-            className="col-span-full"
-          />
-
-          <InputField
-            label={t("agentApiUrl")}
-            value={appForm.agent_api_url}
-            onChange={(value) =>
-              setAppForm((f: typeof appForm) => ({
-                ...f,
-                agent_api_url: value,
+                api_url: value,
               }))
             }
             disabled={isDisabled}

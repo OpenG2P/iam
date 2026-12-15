@@ -8,6 +8,7 @@ export function getDataPolicyColumns(
   onDelete: (dp: DataPolicy) => void,
   onView: (dp: DataPolicy) => void,
   t: any,
+  readOnly = false,
 ) {
   return [
     {
@@ -44,7 +45,7 @@ export function getDataPolicyColumns(
       render: (dp: DataPolicy) => (
         <div className="flex gap-2">
           {createViewButton(() => onView(dp), "dataPolicy:view", t)}
-          {createDeleteButton(() => onDelete(dp), "dataPolicy:delete", t)}
+          {!readOnly && createDeleteButton(() => onDelete(dp), "dataPolicy:delete", t)}
         </div>
       ),
     },

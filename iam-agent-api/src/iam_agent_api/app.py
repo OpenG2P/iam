@@ -6,15 +6,16 @@ _config = Settings.get_config()
 
 from iam_core.controllers import AccessController, AuthController, IdentityProviderController
 from iam_core.helpers.migration_lock import migrate_locked
-from iam_core.models.enum import ApplicationType
+from iam_core.models.enum import UserType
 from iam_core.services.data_policy_service import DataPolicyService
 from iam_core.user_auth.app import Initializer as AuthInitializer
 from iam_core.user_auth.helpers.data_policy_role_helper import AGC_ROLE_PREFIX, AGT_ROLE_PREFIX
-from iam_core.user_auth.middleware import CsrfMiddleware
+from iam_core.user_auth.middleware import AgentAuthMiddleware, CsrfMiddleware
 from iam_core.user_auth.middleware.data_policy import DataPolicyMiddleware
 from iam_core.user_auth.middleware.resolve_permissions import ResolvePermissionMiddleware
 
-from .helpers.token import AgentTokenMiddleware
+from .controllers.access import AgencyAccessController
+from .controllers.applications import ApplicationsController
 from .controllers.policies import PoliciesController
 from .controllers.users import UsersController
 from .data import DataLoader
@@ -38,6 +39,7 @@ IAM_AGENT_CSRF_EXCLUDED_PATHS = (
     "/identity-providers/get_provider_by_issuer",
     "/data-policies/evaluate_expression",
     "/user-access/get_permissions_for_roles",
+    "/agencies/application-access",
 )
 
 
@@ -58,7 +60,7 @@ class Initializer(AuthInitializer):
                 role_prefixes=(AGC_ROLE_PREFIX, AGT_ROLE_PREFIX),
             )
         self.return_app().add_middleware(
-            AgentTokenMiddleware,
+            AgentAuthMiddleware,
         )
         # Registered AFTER ValidateAndRefreshTokenMiddleware so it runs FIRST on
         # inbound requests -- same ordering as the staff portal. Without this the
@@ -72,11 +74,13 @@ class Initializer(AuthInitializer):
         )
 
         DataPolicyService()
-        AuthController(ApplicationType.AGENT.value).post_init()
-        IdentityProviderController(ApplicationType.AGENT.value).post_init()
+        AuthController([UserType.agent.value]).post_init()
+        IdentityProviderController([UserType.agent.value]).post_init()
         UsersController().post_init()
+        ApplicationsController().post_init()
         PoliciesController().post_init()
         AccessController().post_init()
+        AgencyAccessController().post_init()
 
     def migrate_database(self, args):
         # Schema migrations live only in iam-staff-api to avoid concurrent DDL.

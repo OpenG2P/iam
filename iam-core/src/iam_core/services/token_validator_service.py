@@ -78,7 +78,7 @@ class TokenValidatorService(BaseService):
         jwt_token: str,
         jwt_id_token: str | None,
         api_auth_settings: ApiAuthSettings,
-        application_types: list[str] | None = None,
+        user_types: list[str] | None = None,
     ) -> AuthCredentials:
         try:
             unverified_payload = jose_jwt.get_unverified_claims(jwt_token)
@@ -89,16 +89,15 @@ class TokenValidatorService(BaseService):
         login_provider = await self._get_login_provider_db_by_iss(iss)
         if not login_provider:
             raise UnauthorizedError(message=f"Unauthorized. Unknown Issuer. {iss}")
-        # Hardcoded allow-list from the calling middleware (e.g. registry=["staff"],
-        # master-data=["staff","agent"]). Issuer resolves the LP; this gates its type.
-        if application_types is not None:
-            allowed = {item for item in application_types if item}
-            lp_type = getattr(login_provider, "application_type", None)
+        # Allow-list from the calling middleware. Issuer resolves the login provider;
+        # this gates its user_type (staff, agent, bene).
+        if user_types is not None:
+            allowed = {item for item in user_types if item}
+            lp_type = getattr(login_provider, "user_type", None)
             if allowed and lp_type not in allowed:
                 raise UnauthorizedError(
                     message=(
-                        f"Unauthorized. Login provider application_type '{lp_type}' "
-                        f"not in {sorted(allowed)}."
+                        f"Unauthorized. Login provider user_type '{lp_type}' " f"not in {sorted(allowed)}."
                     )
                 )
 

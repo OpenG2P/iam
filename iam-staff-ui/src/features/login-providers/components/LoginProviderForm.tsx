@@ -10,6 +10,7 @@ import {
   TextAreaField,
 } from "@/components";
 import type { LoginProviderForm } from "../types";
+import { LOGIN_CLIENTS } from "../types";
 import type { LoginProvider } from "../types";
 import { AUTH_METHODS } from "../types";
 
@@ -36,13 +37,16 @@ export default function LoginProviderForm({
     <form onSubmit={onSave}>
       <div className="grid grid-cols-2 gap-4">
         <SelectField
-          label={t("applicationType")}
-          value={form.application_type}
-          onChange={(value) => onChange("application_type", value)}
+          label={t("userType")}
+          value={form.user_type}
+          onChange={(value) => {
+            onChange("user_type", value);
+            onChange("client_id", LOGIN_CLIENTS[value] || "");
+          }}
           options={[
             { value: "staff", label: "staff" },
             { value: "agent", label: "agent" },
-            { value: "beneficiary", label: "beneficiary" },
+            { value: "bene", label: "bene" },
           ]}
           disabled={!canEdit || saving}
           required
@@ -54,10 +58,11 @@ export default function LoginProviderForm({
           disabled={!canEdit || saving}
           required
         />
-        <InputField
+        <SelectField
           label="Client ID"
           value={form.client_id}
           onChange={(value) => onChange("client_id", value)}
+          options={Object.values(LOGIN_CLIENTS).map((clientId) => ({ value: clientId, label: clientId }))}
           disabled={!canEdit || saving}
           required
         />

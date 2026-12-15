@@ -1,6 +1,6 @@
 export interface LoginProvider {
   id: number;
-  application_type?: string | null;
+  user_type?: string | null;
   provider_name: string;
   description?: string | null;
   icon_base64?: string | null;
@@ -28,8 +28,14 @@ export interface LoginProvider {
   active?: boolean;
 }
 
+export const LOGIN_CLIENTS: Record<string, string> = {
+  staff: "openg2p-staff",
+  agent: "openg2p-agent",
+  bene: "openg2p-bene",
+};
+
 export interface LoginProviderForm {
-  application_type: string;
+  user_type: string;
   provider_name: string;
   description: string;
   client_id: string;

@@ -46,6 +46,8 @@ class Settings(BaseSettings):
 
     auth_transaction_store_backend: Literal["memory", "redis"] = "memory"
     auth_redis_url: str = "redis://localhost:6379/0"
+    # Beneficiary profile cache. Its own Redis
+    auth_beneficiary_profile_redis_url: str | None = None
     auth_refresh_token_ttl_seconds: int = 1800
 
     auth_default_id_token_verify_at_hash: bool = True

@@ -13,5 +13,7 @@ class Settings(BaseSettings):
     celery_broker_url: str = "redis://localhost:6379/0"
     celery_backend_url: str = "redis://localhost:6379/0"
     worker_queue: str = "iam_celery"
+    # Beat listens here. It must not consume the shared "celery" queue.
+    beat_queue: str = "iam_celery_beat"
     provision_users_beat_seconds: int = 30
     provision_users_batch_size: int = 50

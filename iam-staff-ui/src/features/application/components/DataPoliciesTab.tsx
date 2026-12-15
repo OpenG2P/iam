@@ -26,6 +26,7 @@ interface DataPoliciesTabProps {
   apiUrl?: string | null;
   isActive?: boolean;
   isAgency?: boolean;
+  readOnly?: boolean;
 }
 
 const POLICY_TARGETS = [
@@ -39,6 +40,7 @@ export default function DataPoliciesTab({
   apiUrl,
   isActive = false,
   isAgency = false,
+  readOnly = false,
 }: DataPoliciesTabProps) {
   const t = useTranslations();
   const { pageSize } = useConfig();
@@ -52,10 +54,12 @@ export default function DataPoliciesTab({
   const urlRegistryAppId = searchParams.get('registryAppId') || '';
 
   const [page, setPage] = useState(1);
-  const [selectedPolicyTarget, setSelectedPolicyTarget] = useState(urlPolicyTarget);
+  const [selectedPolicyTarget, setSelectedPolicyTarget] = useState(readOnly ? "" : urlPolicyTarget);
   const [selectedRegisterId, setSelectedRegisterId] = useState(urlRegisterId);
   const [selectedRegistryAppId, setSelectedRegistryAppId] = useState(urlRegistryAppId);
   const [dpModal, setDpModal] = useState(false);
+  const [agencies, setAgencies] = useState<{ id: number; label: string }[]>([]);
+  const [agencyId, setAgencyId] = useState("");
   const [viewModal, setViewModal] = useState<{ open: boolean; data?: DataPolicy }>({ open: false });
   const wasActive = useRef(false);
 
@@ -64,8 +68,8 @@ export default function DataPoliciesTab({
     () => registries.find((item) => String(item.id) === String(selectedRegistryAppId)),
     [registries, selectedRegistryAppId],
   );
-  // Staff portal always reads registers from the registry staff API.
-  const registerApiUrl = isAgency ? selectedRegistry?.staff_api_url : apiUrl;
+  // Agency policies load registers from the staff registry API. The saved id is the agent application.
+  const registerApiUrl = readOnly ? null : isAgency ? selectedRegistry?.api_url : apiUrl;
 
   // Update URL when selections change
   const updateUrl = (policyTarget: string, registerId: string, registryAppId: string) => {
@@ -119,18 +123,45 @@ export default function DataPoliciesTab({
   const isRegisterTarget = selectedPolicyTarget === 'REGISTER_RECORD';
   const registryReady = !isAgency || !isRegisterTarget || !!selectedRegistryAppId;
   const canListPolicies =
-    registryReady &&
-    (selectedPolicyTarget === 'ATTRIBUTE' ||
-      selectedPolicyTarget === 'GEO' ||
-      !!selectedRegisterId);
+    readOnly ||
+    (registryReady &&
+      (selectedPolicyTarget === 'ATTRIBUTE' ||
+        selectedPolicyTarget === 'GEO' ||
+        !!selectedRegisterId));
 
   const { policies, pagination, loading, error: policiesError, refresh } = usePolicies(
     selectedRegisterId,
     selectedPolicyTarget,
-    applicationId,
+    readOnly ? (agencyId ? Number(agencyId) : undefined) : applicationId,
     page,
     pageSize || 10,
+    readOnly ? applicationId : undefined,
+    readOnly,
   );
+
+  useEffect(() => {
+    if (!readOnly) return;
+    let cancelled = false;
+    execute("/api/applications", {
+      method: "POST",
+      body: JSON.stringify({
+        current_page: 1,
+        page_size: 100,
+        request_payload: { user_type: "agent" },
+      }),
+    }).then((data) => {
+      if (cancelled || !data?.items) return;
+      const items = data.items.map((item: { id: number; application_mnemonic: string; application_description?: string }) => ({
+        id: item.id,
+        label: item.application_description || item.application_mnemonic,
+      }));
+      setAgencies(items);
+      if (items[0]) setAgencyId(String(items[0].id));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [readOnly]);
 
   useEffect(() => {
     if (!isRegisterTarget || registersLoading || !firstRegisterId) return;
@@ -212,7 +243,7 @@ export default function DataPoliciesTab({
   );
 
   const total = pagination?.number_of_items || policies.length;
-  const columns = getDataPolicyColumns(handleDeleteDataPolicy, handleViewDataPolicy, t);
+  const columns = getDataPolicyColumns(handleDeleteDataPolicy, handleViewDataPolicy, t, readOnly);
 
   return (
     <>
@@ -225,6 +256,16 @@ export default function DataPoliciesTab({
             {/* <h2 className="m-0 text-[20px] font-medium text-black">Data Policies</h2> */}
           </div>
           <div className="flex items-center gap-3">
+            {readOnly ? (
+              <div className="w-56">
+                <CustomDropdown
+                  options={agencies.map((item) => ({ label: item.label, value: String(item.id) }))}
+                  value={agencyId}
+                  onChange={setAgencyId}
+                  placeholder={t("navAgencies")}
+                />
+              </div>
+            ) : (
             <div className="w-48">
               <CustomDropdown
                 options={POLICY_TARGETS}
@@ -233,7 +274,8 @@ export default function DataPoliciesTab({
                 placeholder="Select Policy Type"
               />
             </div>
-            {isAgency && isRegisterTarget && (
+            )}
+            {!readOnly && isAgency && isRegisterTarget && (
               <div className="w-56">
                 <CustomDropdown
                   options={registries.map((item) => ({
@@ -247,7 +289,7 @@ export default function DataPoliciesTab({
                 />
               </div>
             )}
-            {isRegisterTarget && (
+            {!readOnly && isRegisterTarget && (
               <>
                 <span className="text-[20px] font-medium text-black">
                   Target:
@@ -264,19 +306,21 @@ export default function DataPoliciesTab({
                 </div>
               </>
             )}
-            <AddButton
-              onClick={() => {
-                const section = pathname.includes("/agencies/") ? "agencies" : "applications";
-                const registryQuery =
-                  isAgency && selectedRegistryAppId
-                    ? `&registryAppId=${selectedRegistryAppId}`
-                    : "";
-                router.push(
-                  `/${section}/${applicationId}/data-policies/create?policyTarget=${selectedPolicyTarget}${selectedRegisterId ? `&registerId=${selectedRegisterId}` : ""}${registryQuery}`,
-                );
-              }}
-              disabled={!canListPolicies}
-            />
+            {!readOnly && (
+              <AddButton
+                onClick={() => {
+                  const section = pathname.includes("/agencies/") ? "agencies" : "applications";
+                  const registryQuery =
+                    isAgency && selectedRegistryAppId
+                      ? `&registryAppId=${selectedRegistryAppId}`
+                      : "";
+                  router.push(
+                    `/${section}/${applicationId}/data-policies/create?policyTarget=${selectedPolicyTarget}${selectedRegisterId ? `&registerId=${selectedRegisterId}` : ""}${registryQuery}`,
+                  );
+                }}
+                disabled={!canListPolicies}
+              />
+            )}
           </div>
         </div>
         {/* DP_/AGC_ prefix hint shown only on the add/create policy page, not this list. */}

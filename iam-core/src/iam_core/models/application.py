@@ -1,36 +1,34 @@
 from typing import Optional
 
 from openg2p_fastapi_common.models import BaseORMModelWithTimes
-from sqlalchemy import Boolean, Integer, String, Text
+from sqlalchemy import Boolean, Integer, String, Text, and_
 from sqlalchemy.orm import Mapped, mapped_column
 
-from .enum import ApplicationType, SyncStatus
+from .enum import AGENT_USER_TYPES, REGISTRY_APPLICATION_TYPES, SyncStatus, UserType
 
 
 class Application(BaseORMModelWithTimes):
     __tablename__ = "applications"
 
     application_mnemonic: Mapped[str] = mapped_column(String, unique=True, nullable=False)
-    # Which audience this client belongs to. Existing rows are staff.
-    application_type: Mapped[str] = mapped_column(
+    # Audience: staff, agent, or bene.
+    user_type: Mapped[str] = mapped_column(
         String,
         nullable=False,
-        default=ApplicationType.STAFF.value,
-        server_default=ApplicationType.STAFF.value,
+        default=UserType.staff.value,
+        server_default=UserType.staff.value,
     )
+    # Product: SPA-Registry, IB-Registry, Domain-Registry, PBMS, Bridge.
+    application_type: Mapped[str] = mapped_column(String, nullable=False)
     application_description: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     icon_base64: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     width: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    # UI URL.
     application_url: Mapped[Optional[str]] = mapped_column(String, nullable=True)
-    # True when this staff application is a registry (has register APIs for
-    # data-policy builders). Used to filter registry apps in the staff UI.
-    is_registry: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
-    # Registry staff API base URL. Staff UI uses this for register/fields/values
-    # when building DP_ / staff-scoped policies against that registry.
-    staff_api_url: Mapped[Optional[str]] = mapped_column(String, nullable=True)
-    # Registry agent API base URL (same response shape as staff). IAM agent UI
-    # and staff AGC_ policy builders use this for agency/agent data policies.
-    agent_api_url: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    # API URL. Staff and agent each call the application that matches their user type.
+    api_url: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    # Staff registry row stores the mnemonic of the agent registry used for agency data policies.
+    agent_application_mnemonic: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     order: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     # True for rows pushed in by an application (e.g. a registry self-registering
     # via the API), False for rows seeded from the bundled dataset. Used so the
@@ -38,7 +36,7 @@ class Application(BaseORMModelWithTimes):
     is_self_registered: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
-    # Used when application_type is agent. The worker creates clients, then the group.
+    # Agency rows (agent user type, no product) get a Keycloak client and a group.
     client_status: Mapped[str] = mapped_column(
         String, nullable=False, default=SyncStatus.SYNCED.value, server_default=SyncStatus.SYNCED.value
     )
@@ -47,3 +45,38 @@ class Application(BaseORMModelWithTimes):
         String, nullable=False, default=SyncStatus.SYNCED.value, server_default=SyncStatus.SYNCED.value
     )
     group_error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+    @property
+    def is_agency(self) -> bool:
+        return self.user_type in AGENT_USER_TYPES and not self.is_registry
+
+    @property
+    def is_registry(self) -> bool:
+        return self.application_type in REGISTRY_APPLICATION_TYPES
+
+
+def agency_row():
+    """Agent audiences that are not registry products."""
+    return and_(
+        Application.user_type.in_(tuple(AGENT_USER_TYPES)),
+        Application.application_type.notin_(tuple(REGISTRY_APPLICATION_TYPES)),
+    )
+
+
+def registry_row():
+    return Application.application_type.in_(tuple(REGISTRY_APPLICATION_TYPES))
+
+
+def agent_registry_row():
+    """Agent applications whose product name contains Registry."""
+    return and_(
+        Application.user_type.in_(tuple(AGENT_USER_TYPES)),
+        registry_row(),
+    )
+
+
+def staff_registry_row():
+    return and_(
+        Application.user_type == UserType.staff.value,
+        registry_row(),
+    )

@@ -5,12 +5,12 @@ import pytest
 
 from starlette.requests import Request
 from iam_core.controllers.auth import AuthController
-from iam_core.models.enum import ApplicationType
+from iam_core.models.enum import UserType
 
 
 @pytest.fixture
 def controller():
-    return AuthController(ApplicationType.STAFF.value)
+    return AuthController(UserType.staff.value)
 
 
 @pytest.mark.asyncio
@@ -47,5 +47,8 @@ async def test_oauth_callback_sets_cookies_and_redirects(controller):
         state_value="abc",
         code="def",
     )
-    controller.auth_service.store_refresh_token.assert_called_once_with(token_response=token_response)
+    controller.auth_service.store_refresh_token.assert_called_once_with(
+        token_response=token_response,
+        login_provider=None,
+    )
     set_cookies.assert_called_once()

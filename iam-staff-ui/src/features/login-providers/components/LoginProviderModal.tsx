@@ -19,7 +19,7 @@ const AUTH_METHODS = [
 ] as const;
 
 interface LoginProviderForm {
-  application_type: string;
+  user_type: string;
   provider_name: string;
   description: string;
   client_id: string;
@@ -53,10 +53,10 @@ interface LoginProviderModalProps {
 }
 
 const emptyForm: LoginProviderForm = {
-  application_type: "staff",
+  user_type: "staff",
   provider_name: "",
   description: "",
-  client_id: "",
+  client_id: "openg2p-staff",
   client_secret: "",
   client_private_key: "",
   token_endpoint_auth_method: "client_secret_post",
@@ -92,13 +92,21 @@ export default function LoginProviderModal({
       <form onSubmit={onSave}>
         <div className="grid grid-cols-2 gap-4">
           <SelectField
-            label={t("applicationType")}
-            value={form.application_type}
-            onChange={(value) => onChange("application_type", value)}
+            label={t("userType")}
+            value={form.user_type}
+            onChange={(value) => {
+              onChange("user_type", value);
+              const clients: Record<string, string> = {
+                staff: "openg2p-staff",
+                agent: "openg2p-agent",
+                bene: "openg2p-bene",
+              };
+              onChange("client_id", clients[value] || "");
+            }}
             options={[
               { value: "staff", label: "staff" },
               { value: "agent", label: "agent" },
-              { value: "beneficiary", label: "beneficiary" },
+              { value: "bene", label: "bene" },
             ]}
             required
           />
@@ -108,10 +116,15 @@ export default function LoginProviderModal({
             onChange={(value) => onChange("provider_name", value)}
             required
           />
-          <InputField
+          <SelectField
             label={t("clientId")}
             value={form.client_id}
             onChange={(value) => onChange("client_id", value)}
+            options={[
+              { value: "openg2p-staff", label: "openg2p-staff" },
+              { value: "openg2p-agent", label: "openg2p-agent" },
+              { value: "openg2p-bene", label: "openg2p-bene" },
+            ]}
             required
           />
           <TextAreaField

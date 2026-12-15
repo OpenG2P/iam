@@ -18,8 +18,10 @@ export function usePolicies(
     applicationId?: number,
     currentPage: number = 1,
     pageSize: number = 10,
+    registryApplicationId?: number,
+    listAll = false,
 ) {
-    const enabled = policyTarget === 'ATTRIBUTE' || policyTarget === 'GEO' || !!registerId;
+    const enabled = listAll ? applicationId != null : policyTarget === 'ATTRIBUTE' || policyTarget === 'GEO' || !!registerId;
 
     const { data, loading, error, execute } = useFetch<{
         policies: DataPolicy[];
@@ -39,8 +41,10 @@ export function usePolicies(
                 search_text: '',
                 filter_by: '',
                 application_id: applicationId,
-                policy_target: policyTarget,
-                register_id: policyTarget === 'REGISTER_RECORD' ? registerId : null,
+                registry_application_id: listAll ? null : registryApplicationId ?? null,
+                include_all: listAll,
+                policy_target: listAll ? null : policyTarget,
+                register_id: listAll ? null : policyTarget === 'REGISTER_RECORD' ? registerId : null,
             }),
         },
     });

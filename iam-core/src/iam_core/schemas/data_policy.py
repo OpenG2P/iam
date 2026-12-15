@@ -154,6 +154,13 @@ class GetAllPoliciesRequestPayload(BaseModel):
     register_id: Optional[str] = Field(
         None, description="Filter by register ID (only for REGISTER_RECORD target)"
     )
+    registry_application_id: Optional[int] = Field(
+        None, description="Filter policies stored against this agent registry application"
+    )
+    include_all: bool = Field(
+        False,
+        description="When listing an agency by application_id, return AGC_, AGT_, register, attribute, and geo",
+    )
 
 
 class GetPolicyResponsePayload(BaseModel):

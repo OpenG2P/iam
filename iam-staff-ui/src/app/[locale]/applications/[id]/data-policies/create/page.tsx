@@ -7,6 +7,7 @@ import { toast } from "react-toastify";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useFetch } from "@/shared/hooks/useFetch";
 import { useApplicationData } from "@/features/application/hooks/useApplicationData";
+import { isAgencyApplication } from "@/features/application/types";
 import {
   useAllRegister,
   useAllAttributes,
@@ -47,7 +48,7 @@ export default function CreateDataPolicyPage({ params }: { params: Promise<{ id:
   const resolvedParams = use(params);
   const applicationId = parseInt(resolvedParams.id);
   const { app, loadApp } = useApplicationData(applicationId);
-  const isAgency = app?.application_type === "agent";
+  const isAgency = isAgencyApplication(app);
   const policyTarget = searchParams.get('policyTarget') || 'REGISTER_RECORD';
   const registerIdParam = searchParams.get('registerId') || '';
   const registryAppIdParam = searchParams.get('registryAppId') || '';
@@ -56,8 +57,8 @@ export default function CreateDataPolicyPage({ params }: { params: Promise<{ id:
     () => registries.find((item) => String(item.id) === String(registryAppIdParam)),
     [registries, registryAppIdParam],
   );
-  // Staff portal always reads registers from the registry staff API.
-  const apiUrl = isAgency ? selectedRegistry?.staff_api_url : app?.staff_api_url;
+  // Agency policies load registers from the staff registry API. The saved id is the agent application.
+  const apiUrl = isAgency ? selectedRegistry?.api_url : app?.api_url;
   const { registers, loading: registersLoading } = useAllRegister(apiUrl, 1, 100);
 
   const [registerId, setRegisterId] = useState(registerIdParam);
@@ -207,14 +208,14 @@ export default function CreateDataPolicyPage({ params }: { params: Promise<{ id:
             <div className="flex items-center gap-3">
               <div>
                 <h1 className="text-lg font-semibold text-[#000000] m-0">
-                  {app?.application_type === "agent"
+                  {isAgency
                     ? t("addAgencyDataPolicy")
                     : t("addStaffDataPolicy")}
                   {/* : t("addDataPolicy") */}
                 </h1>
                 {/* <h1 className="text-lg font-semibold text-[#000000] m-0">Add Data Policy</h1> */}
                 <p className="m-0 mt-1 text-[14px] text-gray-600">
-                  {app?.application_type === "agent" ? t("agcPrefixHint") : t("dpPrefixHint")}
+                  {isAgency ? t("agcPrefixHint") : t("dpPrefixHint")}
                 </p>
               </div>
             </div>
@@ -269,7 +270,7 @@ export default function CreateDataPolicyPage({ params }: { params: Promise<{ id:
               />
               {/* DP_ for Staff Applications menu, AGC_ for Agencies menu */}
               <p className="m-0 mt-1 text-[13px] text-gray-600">
-                {app?.application_type === "agent" ? t("agcPrefixHint") : t("dpPrefixHint")}
+                {isAgency ? t("agcPrefixHint") : t("dpPrefixHint")}
               </p>
             </div>
             <div className="md:col-span-2">

@@ -7,8 +7,7 @@ export type RegistryApplication = {
   id: number;
   application_mnemonic: string;
   application_description?: string | null;
-  staff_api_url?: string | null;
-  agent_api_url?: string | null;
+  api_url?: string | null;
 };
 
 /** Staff applications flagged is_registry (for AGT_ register pickers). */

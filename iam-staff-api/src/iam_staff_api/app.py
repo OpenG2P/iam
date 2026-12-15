@@ -6,7 +6,7 @@ _config = Settings.get_config()
 
 from iam_core.helpers.migration_lock import migrate_locked
 from iam_core.models import DataPolicy, LoginProvider, User
-from iam_core.models.enum import ApplicationType
+from iam_core.models.enum import UserType
 from iam_core.user_auth.app import Initializer as AuthInitializer
 from iam_core.user_auth.helpers.data_policy_role_helper import DP_ROLE_PREFIX
 from iam_core.user_auth.middleware import CsrfMiddleware, ValidateAndRefreshTokenMiddleware
@@ -76,7 +76,7 @@ class Initializer(AuthInitializer):
             )
         self.return_app().add_middleware(
             ValidateAndRefreshTokenMiddleware,
-            application_types=[ApplicationType.STAFF.value],
+            user_types=[UserType.staff.value],
         )
         self.return_app().add_middleware(
             CsrfMiddleware,
@@ -92,9 +92,9 @@ class Initializer(AuthInitializer):
         LoginProvidersService()
         DataPolicyService()
 
-        AuthController(ApplicationType.STAFF.value).post_init()
+        AuthController(UserType.staff.value).post_init()
         UserAccessController().post_init()
-        IdentityProviderController(ApplicationType.STAFF.value).post_init()
+        IdentityProviderController(UserType.staff.value).post_init()
         ApplicationsController().post_init()
         ApplicationAccessController().post_init()
         LoginProvidersController().post_init()

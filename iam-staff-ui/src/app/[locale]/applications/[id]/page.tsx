@@ -24,10 +24,13 @@ import {
   RolePermissionsTab,
   DataPoliciesTab,
   AgencyUsersTab,
+  AgencyApplicationsTab,
 } from "@/features/application/components";
 import {
   TabId,
   TabDefinition,
+  isAgencyApplication,
+  isRegistryApplication,
 } from "@/features/application/types";
 
 const TAB_DEFINITIONS: TabDefinition[] = [
@@ -99,7 +102,8 @@ export default function ApplicationDetailPage() {
   }, [applicationId]);
 
   // Filter visible tabs based on permissions
-  const isAgent = app?.application_type === "agent";
+  const isAgent = isAgencyApplication(app);
+  const isAgentRegistry = app?.user_type === "agent" && isRegistryApplication(app?.application_type);
   const visibleTabs = (
     isAgent
       ? [
@@ -119,8 +123,15 @@ export default function ApplicationDetailPage() {
             label: "tabAgencyDataPolicies",
             action: DATA_POLICY_ACTIONS.view,
           },
+          {
+            id: "agency-applications" as TabId,
+            label: "tabAgencyApplications",
+            action: APPLICATION_ACTIONS.view,
+          },
         ]
-      : TAB_DEFINITIONS
+      : TAB_DEFINITIONS.filter(
+          (item) => item.id !== "data-policies" || isRegistryApplication(app?.application_type),
+        )
   )
     .filter((item) => can(item.action))
     .map((item) => ({
@@ -215,12 +226,22 @@ export default function ApplicationDetailPage() {
         </div>
       )}
 
+      {isAgent && (
+        <div style={{ display: tab === "agency-applications" ? "block" : "none" }}>
+          <AgencyApplicationsTab
+            agencyId={app.application_mnemonic}
+            isActive={tab === "agency-applications"}
+          />
+        </div>
+      )}
+
       <div style={{ display: tab === "data-policies" ? "block" : "none" }}>
         <DataPoliciesTab
           applicationId={applicationId}
-          apiUrl={app.staff_api_url}
+          apiUrl={app.api_url}
           isActive={tab === "data-policies"}
           isAgency={isAgent}
+          readOnly={isAgentRegistry}
         />
       </div>
 

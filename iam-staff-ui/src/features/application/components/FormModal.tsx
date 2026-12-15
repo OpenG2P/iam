@@ -2,11 +2,11 @@ import { useTranslations } from "next-intl";
 import {
   InputField,
   Modal,
-  SelectField,
   TextAreaField,
   Button,
   FormActions,
 } from "@/components";
+import CustomDropdown from "@/features/data-policy/components/CustomDropdown";
 
 interface FormField {
   name: string;
@@ -41,18 +41,26 @@ export default function FormModal({
 
   return (
     <Modal title={title} onClose={onClose}>
-      <form onSubmit={onSubmit}>
+      <form
+        onSubmit={(event) => {
+          const missing = fields.some((field) => field.required && !String(formData[field.name] ?? "").trim());
+          if (missing) {
+            event.preventDefault();
+            return;
+          }
+          return onSubmit(event);
+        }}
+      >
         <div className="grid grid-cols-2 gap-4">
           {fields.map((field) => (
             <div key={field.name} className="flex flex-col gap-1.5 col-span-full">
               {field.type === "select" ? (
-                <SelectField
-                  label={field.label}
+                <CustomDropdown
+                  label={field.required ? `${field.label}*` : field.label}
                   value={formData[field.name]}
                   onChange={(value) => onChange(field.name, value)}
                   options={field.options || []}
                   placeholder={field.placeholder}
-                  required={field.required}
                 />
               ) : field.type === "textarea" ? (
                 <TextAreaField

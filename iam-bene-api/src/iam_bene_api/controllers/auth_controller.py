@@ -1,14 +1,12 @@
-from fastapi import Request, Response
+from fastapi import Request
 from fastapi.responses import RedirectResponse
 from openg2p_fastapi_common.controller import BaseController
+from openg2p_fastapi_common.errors.http_exceptions import UnauthorizedError
 from iam_core.schemas import LoginProviderHttpResponse, StartAuthTransactionResponse
 from iam_core.services import AuthService
+from iam_core.services.provider_repository import ProviderRepository
 from iam_core.user_auth.decorators import requires_auth
-from iam_core.user_auth.helpers import AuthCookieName, clear_auth_cookies, set_auth_cookies
-
-from ..config import Settings
-
-_config = Settings.get_config(strict=False)
+from iam_core.user_auth.helpers import clear_auth_cookies, set_auth_cookies
 
 
 class AuthController(BaseController):
@@ -19,7 +17,7 @@ class AuthController(BaseController):
         self.auth_service = AuthService()
 
         self.router.add_api_route("/get_user_profile", self.get_user_profile, methods=["GET"])
-        self.router.add_api_route("/logout", self.logout, methods=["POST"])
+        self.router.add_api_route("/logout", self.logout, methods=["GET"])
         self.router.add_api_route(
             "/get_login_providers",
             self.get_login_providers,
@@ -41,13 +39,18 @@ class AuthController(BaseController):
 
     @requires_auth
     async def get_user_profile(self, request: Request):
-        auth = request.state.auth
-        return auth.model_dump(exclude={"credentials"})
+        profile = getattr(request.state, "beneficiary", None)
+        if not profile:
+            raise UnauthorizedError("G2P-AUT-401", "Beneficiary profile is not available.")
+        return profile
 
-    async def logout(self, request: Request, response: Response):
-        session_id = request.cookies.get(AuthCookieName.SESSION)
-        self.auth_service.delete_refresh_token(session_id)
+    async def logout(self, request: Request) -> RedirectResponse:
+        repository = ProviderRepository.get_component() or ProviderRepository()
+        login_provider = await repository.get_by_client_id("iam-bene-portal")
+        redirect_uri = getattr(login_provider, "default_redirect_uri", None) or "/docs"
+        response = RedirectResponse(url=redirect_uri)
         clear_auth_cookies(response)
+        return response
 
     async def get_login_providers(self):
         return await self.auth_service.get_login_providers()
@@ -74,12 +77,9 @@ class AuthController(BaseController):
         redirect_uri = result["redirect_uri"]
         refresh_token = self.auth_service.store_refresh_token(
             token_response=token_response,
+            login_provider=result.get("login_provider"),
         )
-
+        session_id = refresh_token.session_id if refresh_token else None
         response = RedirectResponse(redirect_uri)
-        set_auth_cookies(
-            response,
-            token_response,
-            session_id=refresh_token.session_id,
-        )
+        set_auth_cookies(response, token_response, session_id=session_id)
         return response

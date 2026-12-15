@@ -85,6 +85,23 @@ by user_type).
 {{- end }}
 {{- end -}}
 
+{{- define "iamBeneApi.serviceAccountName" -}}
+{{- if .Values.serviceAccount.create -}}
+{{ default (include "common.names.fullname" .) .Values.serviceAccount.name }}
+{{- else -}}
+{{ default "default" .Values.serviceAccount.name }}
+{{- end -}}
+{{- end -}}
+
+{{- define "iamBeneApi.imagePullSecrets" -}}
+{{- include "common.images.pullSecrets" (dict "images" (list .Values.image .Values.postgresCheckerInit.image) "global" .Values.global) -}}
+{{- end -}}
+
+{{- define "iamBeneApi.envVars" -}}
+{{- $envVars := merge (deepCopy .Values.envVars) (deepCopy .Values.envVarsFrom) -}}
+{{- include "iamAgentPortalApi.baseEnvVars" (dict "envVars" $envVars "context" $) }}
+{{- end -}}
+
 {{- define "iamAgentPortalApi.envVars" -}}
 {{- $envVars := merge (deepCopy .Values.envVars) (deepCopy .Values.envVarsFrom) -}}
 {{- include "iamAgentPortalApi.baseEnvVars" (dict "envVars" $envVars "context" $) }}

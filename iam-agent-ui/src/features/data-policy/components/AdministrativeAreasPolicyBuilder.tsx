@@ -46,7 +46,7 @@ export default function AdministrativeAreasPolicyBuilder({
     return (
         <>
             <div className="flex flex-col gap-4">
-                <div className="inline-flex w-fit items-center gap-2 rounded-full border border-[#ED7C22]/30 bg-[#F3F1E4]/40 px-3 py-1.5 text-sm text-[#000000]/70">
+                <div className="inline-flex w-fit items-center gap-2 rounded-full border border-[#000000]/30 bg-[#FAFAFA]/40 px-3 py-1.5 text-sm text-[#000000]/70">
                     <span>{t('geo_grouping_logic_label')}</span>
                     <span className="rounded bg-[#000000] px-2 py-0.5 text-xs font-bold text-[#FFFFFF]">
                         {t('filter_logic_and')}
@@ -55,7 +55,7 @@ export default function AdministrativeAreasPolicyBuilder({
                 </div>
 
                 {locations.length === 0 ? (
-                    <div className="rounded-[10px] border-2 border-dashed border-[#ED7C22]/30 px-6 py-8 text-center">
+                    <div className="rounded-[10px] border-2 border-dashed border-[#000000]/30 px-6 py-8 text-center">
                         <p className="text-sm text-[#000000]/70">{t('no_admin_locations_added')}</p>
                         <p className="mt-1 text-xs text-[#000000]/50">
                             {t('no_admin_locations_hint')}
@@ -66,7 +66,7 @@ export default function AdministrativeAreasPolicyBuilder({
                         {locations.map((selection) => (
                             <div
                                 key={geoHierarchyKey(selection.hierarchy)}
-                                className="flex items-center justify-between rounded-[10px] border border-[#ED7C22]/30 bg-[#ED7C22]/5 px-4 py-3"
+                                className="flex items-center justify-between rounded-[10px] border border-[#000000]/30 bg-[#000000]/5 px-4 py-3"
                             >
                                 <div className="min-w-0">
                                     <div className="truncate text-sm font-semibold text-[#000000]">
@@ -96,7 +96,7 @@ export default function AdministrativeAreasPolicyBuilder({
                     type="button"
                     disabled={disabled || geoLevelsLoading || !geoLevels.length}
                     onClick={() => setPickerOpen(true)}
-                    className="inline-flex w-fit items-center gap-2 rounded-[10px] border border-[#ED7C22]/40 bg-[#FFFFFF] px-4 py-2 text-sm font-semibold text-[#000000] hover:bg-[#F3F1E4]/40 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex w-fit items-center gap-2 rounded-[10px] border border-[#000000]/40 bg-[#FFFFFF] px-4 py-2 text-sm font-semibold text-[#000000] hover:bg-[#FAFAFA]/40 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     <Plus size={16} />
                     {t('add_admin_location')}

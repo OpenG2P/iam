@@ -3,12 +3,12 @@ from unittest.mock import AsyncMock
 import pytest
 
 from iam_core.controllers.issuer import IdentityProviderController
-from iam_core.models.enum import ApplicationType
+from iam_core.models.enum import UserType
 
 
 @pytest.fixture
 def controller():
-    return IdentityProviderController(ApplicationType.STAFF.value)
+    return IdentityProviderController(UserType.staff.value)
 
 
 @pytest.mark.asyncio

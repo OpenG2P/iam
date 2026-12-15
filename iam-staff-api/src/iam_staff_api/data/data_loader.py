@@ -144,9 +144,13 @@ class DataLoaderBase(ABC):
         rows: list[dict[str, Any]],
     ) -> list[dict[str, Any]]:
         client_secrets = self.get_config().data_client_secrets
+        allowed_clients = {"openg2p-staff", "openg2p-agent", "openg2p-bene"}
         updated_rows: list[dict[str, Any]] = []
 
         for row in rows:
+            if row.get("client_id") not in allowed_clients:
+                _logger.info("Skipping login provider seed for client_id=%s", row.get("client_id"))
+                continue
             updated_row = dict(row)
             client_secret_key = updated_row.get("client_secret")
 

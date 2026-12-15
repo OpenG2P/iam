@@ -116,7 +116,7 @@ function GeoLocationListRow({
     const label = value.level_value_mnemonic || value.level_value_id;
 
     return (
-        <div className="flex items-center border-b border-[#ED7C22]/10 px-5 hover:bg-[#F3F1E4]/30">
+        <div className="flex items-center border-b border-[#000000]/10 px-5 hover:bg-[#FAFAFA]/30">
             <button
                 type="button"
                 onClick={() => {
@@ -124,7 +124,7 @@ function GeoLocationListRow({
                 }}
                 className={`flex min-w-0 flex-1 items-center gap-2 py-3 text-left text-sm ${
                     hasChildLevel
-                        ? 'font-medium text-[#000000] hover:text-[#ED7C22]'
+                        ? 'font-medium text-[#000000] hover:text-[#000000]'
                         : 'text-[#000000]'
                 }`}
             >
@@ -150,7 +150,7 @@ function GeoLocationListRow({
                     type="checkbox"
                     checked={isChecked}
                     onChange={(event) => onToggle(event.target.checked)}
-                    className="h-4 w-4 accent-[#ED7C22]"
+                    className="h-4 w-4 accent-[#000000]"
                 />
             </label>
         </div>
@@ -296,7 +296,7 @@ export default function GeoLocationPickerModal({
                     <button
                         type="button"
                         onClick={onClose}
-                        className="mt-4 rounded-[10px] bg-[#E1E1E1] px-4 py-2 text-sm font-semibold"
+                        className="mt-4 rounded-[10px] bg-[#969696] px-4 py-2 text-sm font-semibold"
                     >
                         {t('close')}
                     </button>
@@ -307,29 +307,29 @@ export default function GeoLocationPickerModal({
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#000000]/80 p-6">
-            <div className="flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-[10px] border border-[#ED7C22]/30 bg-[#FFFFFF] shadow-lg">
-                <div className="flex items-center justify-between border-b border-[#ED7C22]/20 px-5 py-4">
+            <div className="flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-[10px] border border-[#000000]/30 bg-[#FFFFFF] shadow-lg">
+                <div className="flex items-center justify-between border-b border-[#000000]/20 px-5 py-4">
                     <h3 className="text-lg font-semibold text-[#000000]">
                         {t('select_administrative_location')}
                     </h3>
                     <button
                         type="button"
                         onClick={onClose}
-                        className="rounded-[8px] p-1 text-[#000000]/60 hover:bg-[#F3F1E4] hover:text-[#000000]"
+                        className="rounded-[8px] p-1 text-[#000000]/60 hover:bg-[#FAFAFA] hover:text-[#000000]"
                         aria-label={t('close')}
                     >
                         <X size={20} />
                     </button>
                 </div>
 
-                <div className="flex min-h-[40px] flex-wrap items-center gap-1 border-b border-[#ED7C22]/20 bg-[#F3F1E4]/40 px-5 py-2 text-sm">
+                <div className="flex min-h-[40px] flex-wrap items-center gap-1 border-b border-[#000000]/20 bg-[#FAFAFA]/40 px-5 py-2 text-sm">
                     <button
                         type="button"
                         onClick={() => navigateTo(-1)}
                         className={`rounded px-1.5 py-0.5 ${
                             navigationStack.length === 0
                                 ? 'font-medium text-[#000000]'
-                                : 'text-[#ED7C22] hover:bg-[#ED7C22]/10'
+                                : 'text-[#000000] hover:bg-[#000000]/10'
                         }`}
                     >
                         {rootLabel}
@@ -343,7 +343,7 @@ export default function GeoLocationPickerModal({
                                 className={`rounded px-1.5 py-0.5 ${
                                     index === navigationStack.length - 1
                                         ? 'font-medium text-[#000000]'
-                                        : 'text-[#ED7C22] hover:bg-[#ED7C22]/10'
+                                        : 'text-[#000000] hover:bg-[#000000]/10'
                                 }`}
                             >
                                 {item.label}
@@ -352,13 +352,13 @@ export default function GeoLocationPickerModal({
                     ))}
                 </div>
 
-                <div className="border-b border-[#ED7C22]/80 bg-[#F3F1E4] px-5 py-2 text-xs text-[#000000]">
+                <div className="border-b border-[#000000]/80 bg-[#FAFAFA] px-5 py-2 text-xs text-[#000000]">
                     {listingTitle
                         ? `${listingTitle}. ${t('geo_location_picker_hint')}`
                         : t('geo_location_picker_hint')}
                 </div>
 
-                <div className="border-b border-[#ED7C22]/20 px-5 py-3">
+                <div className="border-b border-[#000000]/20 px-5 py-3">
                     <div className="relative">
                         <Search
                             size={16}
@@ -369,7 +369,7 @@ export default function GeoLocationPickerModal({
                             value={filterText}
                             onChange={(event) => setFilterText(event.target.value)}
                             placeholder={t('filter_geo_locations')}
-                            className="w-full rounded-[10px] border border-[#ED7C22] bg-[#FFFFFF] py-2 pl-9 pr-3 text-sm outline-none focus:border-[#ED7C22]"
+                            className="w-full rounded-[10px] border border-[#000000] bg-[#FFFFFF] py-2 pl-9 pr-3 text-sm outline-none focus:border-[#000000]"
                         />
                     </div>
                 </div>
@@ -415,15 +415,15 @@ export default function GeoLocationPickerModal({
                     )}
                 </div>
 
-                <div className="flex items-center justify-between border-t border-[#ED7C22]/20 px-5 py-3">
-                    <span className="text-sm font-medium text-[#ED7C22]">
+                <div className="flex items-center justify-between border-t border-[#000000]/20 px-5 py-3">
+                    <span className="text-sm font-medium text-[#000000]">
                         {t('geo_locations_selected_count', { count: pendingSelections.size })}
                     </span>
                     <div className="flex gap-2">
                         <button
                             type="button"
                             onClick={onClose}
-                            className="rounded-[10px] border border-[#ED7C22]/40 bg-[#FFFFFF] px-4 py-2 text-sm font-semibold text-[#000000]/70"
+                            className="rounded-[10px] border border-[#000000]/40 bg-[#FFFFFF] px-4 py-2 text-sm font-semibold text-[#000000]/70"
                         >
                             {t('cancel')}
                         </button>

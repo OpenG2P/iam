@@ -5,8 +5,7 @@ import { useEffect, useState } from "react";
 export type AgencyInfo = {
   agency_id: string;
   name?: string | null;
-  staff_api_url?: string | null;
-  agent_api_url?: string | null;
+  api_url?: string | null;
 };
 
 export function useAgency() {
@@ -54,7 +53,7 @@ export function useAgency() {
 
   return {
     agency,
-    apiUrl: agency?.agent_api_url ?? null,
+    apiUrl: agency?.api_url ?? null,
     loading,
     error,
   };

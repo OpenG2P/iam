@@ -44,10 +44,10 @@ export default function PolicyFilterPreview({ root, fields }: PolicyFilterPrevie
     };
 
     return (
-        <div className="rounded-[10px] border border-[#ED7C22]/40 bg-[#F3F1E4]/40 p-4 flex flex-col gap-3 h-full min-h-[18rem]">
+        <div className="rounded-[10px] border border-[#000000]/40 bg-[#FAFAFA]/40 p-4 flex flex-col gap-3 h-full min-h-[18rem]">
             <h3 className="text-base font-semibold text-[#000000]">{t('filter_preview')}</h3>
 
-            <div className="flex rounded-[10px] border border-[#ED7C22]/50 p-0.5 bg-[#FFFFFF]">
+            <div className="flex rounded-[10px] border border-[#000000]/50 p-0.5 bg-[#FFFFFF]">
                 <button
                     type="button"
                     onClick={() => setTab('summary')}
@@ -109,7 +109,7 @@ export default function PolicyFilterPreview({ root, fields }: PolicyFilterPrevie
                     )}
                 </div>
             ) : (
-                <pre className="flex-1 min-h-[14rem] max-h-[32rem] overflow-auto rounded-[10px] border border-[#ED7C22] bg-[#FFFFFF] p-4 text-sm font-mono text-[#000000] leading-relaxed">
+                <pre className="flex-1 min-h-[14rem] max-h-[32rem] overflow-auto rounded-[10px] border border-[#000000] bg-[#FFFFFF] p-4 text-sm font-mono text-[#000000] leading-relaxed">
                     {jsonPreview}
                 </pre>
             )}

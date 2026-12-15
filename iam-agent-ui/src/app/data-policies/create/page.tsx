@@ -67,7 +67,7 @@ export default function CreateAgentDataPolicyPage() {
     () => registries.find((item) => String(item.id) === String(registryAppId)),
     [registries, registryAppId],
   );
-  const registerApiUrl = selectedRegistry?.agent_api_url || null;
+  const registerApiUrl = selectedRegistry?.api_url || null;
   const { registers, loading: registersLoading } = useAllRegister(registerApiUrl, 1, 100);
   const { fields: registerFields, loading: registerFieldsLoading } = useRegisterFields(
     isRegisterTarget ? registerId : "",
@@ -205,7 +205,7 @@ export default function CreateAgentDataPolicyPage() {
           <button
             type="button"
             onClick={handleCancel}
-            className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#F3F1E4] transition-colors hover:bg-[#E1E1E1]"
+            className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#E8EDF1] transition-colors hover:bg-[#D5DCE3]"
           >
             <Image src="/arrow_back_01.png" alt="Back" width={20} height={20} className="opacity-50" />
           </button>
@@ -219,7 +219,7 @@ export default function CreateAgentDataPolicyPage() {
             type="button"
             onClick={handleCancel}
             disabled={saving}
-            className="h-8.5 rounded-[10px] bg-[#E1E1E1] px-5 text-sm font-semibold text-black/70 transition-colors hover:bg-[#A1A1A1] disabled:opacity-50"
+            className="h-8.5 rounded-[10px] bg-[#E8EDF1] px-5 text-sm font-semibold text-[#1C2430] transition-colors hover:bg-[#D5DCE3] disabled:opacity-50"
           >
             {t("cancel")}
           </button>
@@ -227,7 +227,7 @@ export default function CreateAgentDataPolicyPage() {
             type="button"
             onClick={handleSubmit}
             disabled={saving}
-            className="h-8.5 rounded-[10px] bg-black px-5 text-sm font-semibold text-white shadow-lg transition-colors disabled:opacity-50"
+            className="h-8.5 rounded-[10px] bg-(--color-accent) px-5 text-sm font-semibold text-white transition-colors hover:bg-(--color-accent-hover) disabled:opacity-50"
           >
             {saving ? t("saving") : t("save")}
           </button>
