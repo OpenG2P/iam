@@ -156,6 +156,10 @@ export function DataPolicyFormModal({
         method: 'POST',
         body: JSON.stringify({
           register_id: policyTarget === 'REGISTER_RECORD' ? registerId : null,
+          register_subject:
+            policyTarget === 'REGISTER_RECORD'
+              ? registers.find((register) => register.register_id === registerId)?.register_subject || null
+              : null,
           policy_target: policyTarget,
           policy_mnemonic: policyMnemonic.trim(),
           policy_description: policyDescription.trim(),

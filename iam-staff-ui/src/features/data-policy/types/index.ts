@@ -5,6 +5,7 @@ export interface DataPolicy {
   policy_target: string;
   policy_type: string;
   register_id?: string | null;
+  register_subject?: string | null;
   application_id?: number | null;
   sync_status?: string | null;
   sync_error?: string | null;

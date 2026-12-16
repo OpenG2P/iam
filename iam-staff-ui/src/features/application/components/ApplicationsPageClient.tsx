@@ -250,7 +250,7 @@ export default function ApplicationsPageClient({
           <h1 className="font-semibold text-[24px] text-black">{t("agencies")}</h1>
         ) : (
           <div className="flex items-center gap-2">
-            <h1 className="font-semibold text-[24px] text-black">{t("application")}:</h1>
+            <h1 className="font-semibold text-[24px] text-black">{t("userType")}:</h1>
             <div className="w-36">
               <CustomDropdown
                 value={userType}

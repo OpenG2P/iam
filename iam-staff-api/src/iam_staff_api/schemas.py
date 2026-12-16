@@ -375,6 +375,7 @@ class ApplicationsListPayload(BaseModel):
 
     user_type: Optional[str] = None
     application_type: Optional[str | List[str]] = None
+    search: Optional[str] = None
     # Applications page: every audience except agency rows. Agencies stay on their own page.
     catalog: bool = False
 

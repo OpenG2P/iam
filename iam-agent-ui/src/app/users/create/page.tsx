@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "react-toastify";
+import { X } from "lucide-react";
 import CustomDropdown from "@/features/data-policy/components/CustomDropdown";
 
 type Policy = {
@@ -51,6 +52,8 @@ export default function AgentFormPage() {
   const [applicationId, setApplicationId] = useState("");
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [baseline, setBaseline] = useState<Record<string, string[]>>({ [AGENT_APP]: [] });
+  const [changesOpen, setChangesOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -83,7 +86,9 @@ export default function AgentFormPage() {
           setLastName(user.last_name || "");
           setEmail(user.email || "");
           const assigned = user.client_roles && typeof user.client_roles === "object" ? user.client_roles : {};
-          setSelected({ [AGENT_APP]: [], ...assigned });
+          const nextSelected = { [AGENT_APP]: [], ...assigned };
+          setSelected(nextSelected);
+          setBaseline(nextSelected);
         }
       }
       setLoading(false);
@@ -103,6 +108,27 @@ export default function AgentFormPage() {
     [policies],
   );
   const currentApplication = applications.find((item) => item.application_mnemonic === applicationId);
+
+  const policyChanges = useMemo(() => {
+    const before = (baseline[AGENT_APP] || []).filter((role) => role.startsWith("AGT_"));
+    const after = (selected[AGENT_APP] || []).filter((role) => role.startsWith("AGT_"));
+    return listDiff(before, after);
+  }, [baseline, selected]);
+
+  const roleChanges = useMemo(() => {
+    const clientIds = new Set([
+      ...applications.map((application) => application.application_mnemonic),
+      ...Object.keys(baseline),
+      ...Object.keys(selected),
+    ]);
+    clientIds.delete(AGENT_APP);
+    return [...clientIds]
+      .map((clientId) => ({
+        clientId,
+        ...listDiff(baseline[clientId] || [], selected[clientId] || []),
+      }))
+      .filter((item) => item.added.length || item.removed.length);
+  }, [applications, baseline, selected]);
 
   function toggle(clientId: string, role: string) {
     setSelected((current) => {
@@ -208,21 +234,32 @@ export default function AgentFormPage() {
       </div>
 
       <div className="rounded-[10px] border border-[#D5DCE3] bg-white p-6">
-        <div className="mb-5 flex gap-6 border-b border-[#D5DCE3]">
-          {tabs.map((item) => (
+        <div className="mb-5 flex items-center justify-between gap-4 border-b border-[#D5DCE3]">
+          <div className="flex gap-6">
+            {tabs.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.id)}
+                className={`-mb-px border-b-2 pb-3 text-[16px] font-medium ${
+                  tab === item.id
+                    ? "border-[#2A6FDB] text-[#2A6FDB]"
+                    : "border-transparent text-[#5E6A78]"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          {tab !== "agency" && (
             <button
-              key={item.id}
               type="button"
-              onClick={() => setTab(item.id)}
-              className={`-mb-px border-b-2 pb-3 text-[16px] font-medium ${
-                tab === item.id
-                  ? "border-[#2A6FDB] text-[#2A6FDB]"
-                  : "border-transparent text-[#5E6A78]"
-              }`}
+              onClick={() => setChangesOpen(true)}
+              className="mb-2 rounded-[10px] border border-[#2A6FDB] px-4 py-2 text-[16px] font-medium text-[#2A6FDB]"
             >
-              {item.label}
+              {t("showChanges")}
             </button>
-          ))}
+          )}
         </div>
 
         {tab === "agency" && (
@@ -236,6 +273,7 @@ export default function AgentFormPage() {
             }))}
             selected={selected[AGENT_APP] || []}
             onToggle={(role) => toggle(AGENT_APP, role)}
+            readOnly
           />
         )}
         {tab === "agent" && (
@@ -285,7 +323,78 @@ export default function AgentFormPage() {
           </div>
         )}
       </div>
+      {changesOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setChangesOpen(false)}>
+          <div
+            className="max-h-[80vh] w-full max-w-3xl overflow-y-auto rounded-[10px] border-4 border-[#000000] bg-white p-8 shadow-lg"
+            onClick={(event) => event.stopPropagation()}
+            role="dialog"
+          >
+            <div className="mb-6 flex items-center justify-between">
+              <h2 className="text-[22px] font-bold text-[#000000]">{t("showChanges")}</h2>
+              <button type="button" className="cursor-pointer text-[#1C2430]" aria-label="Close" onClick={() => setChangesOpen(false)}>
+                <X size={22} strokeWidth={2.5} />
+              </button>
+            </div>
+            <div className="grid gap-4">
+              <ChangeGroup title={t("navAgentDataPolicies")} added={policyChanges.added} removed={policyChanges.removed} empty={t("noChanges")} />
+              <div>
+                <p className="mb-2 text-[16px] font-medium text-[#1B2133]">{t("roles")}</p>
+                {roleChanges.length === 0 ? (
+                  <p className="rounded-[10px] border border-[#D8DCE6] bg-[#F6F7FB] px-4 py-3 text-[16px] text-[#5C6478]">{t("noChanges")}</p>
+                ) : (
+                  <div className="grid gap-3">
+                    {roleChanges.map((item) => (
+                      <div key={item.clientId} className="rounded-[10px] border border-[#D8DCE6] bg-[#F6F7FB] px-4 py-3">
+                        <p className="mb-2 text-[16px] font-medium text-[#2A6FDB]">{item.clientId}</p>
+                        <ChangeLines added={item.added} removed={item.removed} />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </form>
+  );
+}
+
+function listDiff(before: string[], after: string[]) {
+  const beforeSet = new Set(before);
+  const afterSet = new Set(after);
+  return {
+    added: after.filter((item) => !beforeSet.has(item)),
+    removed: before.filter((item) => !afterSet.has(item)),
+  };
+}
+
+function ChangeGroup({ title, added, removed, empty }: { title: string; added: string[]; removed: string[]; empty: string }) {
+  return (
+    <div>
+      <p className="mb-2 text-[16px] font-medium text-[#1B2133]">{title}</p>
+      {added.length === 0 && removed.length === 0 ? (
+        <p className="rounded-[10px] border border-[#D8DCE6] bg-[#F6F7FB] px-4 py-3 text-[16px] text-[#5C6478]">{empty}</p>
+      ) : (
+        <div className="rounded-[10px] border border-[#D8DCE6] bg-[#F6F7FB] px-4 py-3">
+          <ChangeLines added={added} removed={removed} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ChangeLines({ added, removed }: { added: string[]; removed: string[] }) {
+  return (
+    <ul className="grid gap-1">
+      {added.map((item) => (
+        <li key={`add-${item}`} className="text-[16px] text-[#1B7A3A]">{item}</li>
+      ))}
+      {removed.map((item) => (
+        <li key={`remove-${item}`} className="text-[16px] text-[#C0392B]">{item}</li>
+      ))}
+    </ul>
   );
 }
 
@@ -295,12 +404,14 @@ function RoleList({
   items,
   selected,
   onToggle,
+  readOnly = false,
 }: {
   empty: string;
   loading: boolean;
   items: { id: string; label: string; detail?: string }[];
   selected: string[];
   onToggle: (id: string) => void;
+  readOnly?: boolean;
 }) {
   if (loading) return null;
   if (items.length === 0) return <p className="text-[16px] text-[#5E6A78]">{empty}</p>;
@@ -315,7 +426,10 @@ function RoleList({
             type="checkbox"
             className="accent-[#2A6FDB]"
             checked={selected.includes(item.id)}
-            onChange={() => onToggle(item.id)}
+            disabled={readOnly}
+            onChange={() => {
+              if (!readOnly) onToggle(item.id);
+            }}
           />
           <span>{item.label}</span>
           {item.detail ? <span className="text-[#5E6A78]">{item.detail}</span> : null}

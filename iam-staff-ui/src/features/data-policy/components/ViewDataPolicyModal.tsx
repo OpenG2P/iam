@@ -75,15 +75,25 @@ export default function ViewDataPolicyModal({ onClose, data }: ViewDataPolicyMod
           </div>
         </div>
 
-        {data.register_id ? (
-          <div className="grid grid-cols-[1.2fr_2fr] gap-4 py-2">
-            <span className="text-gray-500 text-[16px] font-medium">
-              {t('register_id') || 'Register ID'}
-            </span>
-            <div className="text-gray-900 text-[16px] font-normal break-all">
-              {data.register_id}
+        {data.policy_target === "REGISTER_RECORD" && data.register_id ? (
+          <>
+            <div className="grid grid-cols-[1.2fr_2fr] gap-4 py-2">
+              <span className="text-gray-500 text-[16px] font-medium">
+                {t('register_id') || 'Register ID'}
+              </span>
+              <div className="text-gray-900 text-[16px] font-normal break-all">
+                {data.register_id}
+              </div>
             </div>
-          </div>
+            <div className="grid grid-cols-[1.2fr_2fr] gap-4 py-2">
+              <span className="text-gray-500 text-[16px] font-medium">
+                {t('register_subject') || 'Register'}
+              </span>
+              <div className="text-gray-900 text-[16px] font-normal break-all">
+                {data.register_subject || '—'}
+              </div>
+            </div>
+          </>
         ) : null}
 
         <div className="py-2">
