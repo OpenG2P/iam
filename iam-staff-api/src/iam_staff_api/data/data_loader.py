@@ -144,7 +144,7 @@ class DataLoaderBase(ABC):
         rows: list[dict[str, Any]],
     ) -> list[dict[str, Any]]:
         client_secrets = self.get_config().data_client_secrets
-        allowed_clients = {"openg2p-staff", "openg2p-agent", "openg2p-bene"}
+        allowed_clients = {"openg2p-iam-staff", "openg2p-iam-agent", "openg2p-iam-bene"}
         updated_rows: list[dict[str, Any]] = []
 
         for row in rows:

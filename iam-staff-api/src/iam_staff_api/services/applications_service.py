@@ -140,7 +140,10 @@ class ApplicationsService(BaseService):
             existing = (
                 (
                     await session.execute(
-                        select(Application).where(Application.application_mnemonic == mnemonic)
+                        select(Application).where(
+                            Application.application_mnemonic == mnemonic,
+                            Application.user_type == user_type,
+                        )
                     )
                 )
                 .scalars()
@@ -200,7 +203,10 @@ class ApplicationsService(BaseService):
                     linked = (
                         (
                             await session.execute(
-                                select(Application).where(Application.application_mnemonic == linked_mnemonic)
+                                select(Application).where(
+                                    Application.application_mnemonic == linked_mnemonic,
+                                    Application.user_type.in_(tuple(AGENT_USER_TYPES)),
+                                )
                             )
                         )
                         .scalars()

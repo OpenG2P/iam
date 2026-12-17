@@ -1,7 +1,7 @@
 from typing import Optional
 
 from openg2p_fastapi_common.models import BaseORMModelWithTimes
-from sqlalchemy import Boolean, Integer, String, Text, and_
+from sqlalchemy import Boolean, Integer, String, Text, UniqueConstraint, and_
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .enum import AGENT_USER_TYPES, REGISTRY_APPLICATION_TYPES, SyncStatus, UserType
@@ -9,8 +9,11 @@ from .enum import AGENT_USER_TYPES, REGISTRY_APPLICATION_TYPES, SyncStatus, User
 
 class Application(BaseORMModelWithTimes):
     __tablename__ = "applications"
+    __table_args__ = (
+        UniqueConstraint("application_mnemonic", "user_type", name="uq_applications_mnemonic_user_type"),
+    )
 
-    application_mnemonic: Mapped[str] = mapped_column(String, unique=True, nullable=False)
+    application_mnemonic: Mapped[str] = mapped_column(String, nullable=False)
     # Audience: staff, agent, or bene.
     user_type: Mapped[str] = mapped_column(
         String,

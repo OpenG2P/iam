@@ -1,3 +1,5 @@
+import base64
+import json
 from typing import List, Optional
 
 from fastapi import Request
@@ -27,6 +29,22 @@ from ..schemas import (
 
 
 _config = Settings.get_config(strict=False)
+
+_REALM_USER_TYPE = {"staff": UserType.staff.value, "agent": UserType.agent.value, "beneficiary": UserType.bene.value}
+
+
+def _user_type_from_issuer(token: str | None) -> str | None:
+    """Realm in the access token selects which application row a shared mnemonic belongs to."""
+    if not token or token.count(".") < 2:
+        return None
+    payload = token.split(".")[1]
+    padding = "=" * (-len(payload) % 4)
+    try:
+        claims = json.loads(base64.urlsafe_b64decode(payload + padding))
+    except (ValueError, json.JSONDecodeError):
+        return None
+    realm = str(claims.get("iss") or "").rstrip("/").rsplit("/", 1)[-1]
+    return _REALM_USER_TYPE.get(realm)
 
 
 class UserAccessController(BaseController):
@@ -150,7 +168,8 @@ class UserAccessController(BaseController):
             (
                 await session.execute(
                     select(Application).where(
-                        Application.application_mnemonic == request.application_mnemonic
+                        Application.application_mnemonic == request.application_mnemonic,
+                        Application.user_type == (request.user_type or UserType.staff.value).strip(),
                     )
                 )
             )
@@ -313,6 +332,9 @@ class UserAccessController(BaseController):
                     Application.application_mnemonic == client_id,
                     Application.active == True,  # noqa: E712
                 )
+                caller_user_type = _user_type_from_issuer(getattr(auth, "credentials", None))
+                if caller_user_type:
+                    stmt = stmt.where(Application.user_type == caller_user_type)
                 app_row = (await session.execute(stmt)).scalars().first()
                 if not app_row:
                     continue

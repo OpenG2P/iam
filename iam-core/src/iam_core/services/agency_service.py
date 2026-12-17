@@ -15,7 +15,10 @@ class AgencyService:
         if not cleaned or not name.strip():
             raise BadRequestError(message="Agency id and name are required")
         existing = await session.scalar(
-            select(Application).where(Application.application_mnemonic == cleaned)
+            select(Application).where(
+                Application.application_mnemonic == cleaned,
+                Application.user_type == UserType.agent.value,
+            )
         )
         if existing is not None:
             raise BadRequestError(message="This agency already exists")
