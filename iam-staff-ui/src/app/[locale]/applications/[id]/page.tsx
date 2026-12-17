@@ -72,9 +72,10 @@ export default function ApplicationDetailPage() {
   } = useApplicationData(applicationId);
 
   // Tab state from URL
+  const defaultTab: TabId = "application";
   const [tab, setTab] = useState<TabId>(() => {
     const tabParam = searchParams.get("tab");
-    return (tabParam as TabId) || "application";
+    return (tabParam as TabId) || defaultTab;
   });
 
   // Sync tab with URL
@@ -85,10 +86,10 @@ export default function ApplicationDetailPage() {
     } else {
       // Set default tab in URL if not present
       const newParams = new URLSearchParams(searchParams.toString());
-      newParams.set("tab", "application");
+      newParams.set("tab", defaultTab);
       router.push(`?${newParams.toString()}`, { scroll: false });
     }
-  }, [searchParams, router]);
+  }, [searchParams, router, defaultTab]);
 
   // Reset on application change
   useLayoutEffect(() => {
@@ -109,24 +110,15 @@ export default function ApplicationDetailPage() {
       ? [
           { id: "application" as TabId, label: "tabAgency", action: APPLICATION_ACTIONS.view },
           { id: "users" as TabId, label: "tabAgencyAdmins", action: APPLICATION_ACTIONS.view },
-          // Agency: roles / permissions / role-permission mapping hidden.
-          // ...TAB_DEFINITIONS.slice(1),
-          // { id: "roles" as TabId, label: "tabRoles", action: ROLE_ACTIONS.view },
-          // { id: "permissions" as TabId, label: "tabPermissions", action: PERMISSION_ACTIONS.view },
-          // {
-          //   id: "role-permissions" as TabId,
-          //   label: "tabRolePermissions",
-          //   action: ROLE_PERMISSION_ACTIONS.view,
-          // },
-          {
-            id: "data-policies" as TabId,
-            label: "tabAgencyDataPolicies",
-            action: DATA_POLICY_ACTIONS.view,
-          },
           {
             id: "agency-applications" as TabId,
             label: "tabAgencyApplications",
             action: APPLICATION_ACTIONS.view,
+          },
+          {
+            id: "data-policies" as TabId,
+            label: "tabAgencyDataPolicies",
+            action: DATA_POLICY_ACTIONS.view,
           },
         ]
       : TAB_DEFINITIONS.filter(

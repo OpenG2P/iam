@@ -11,6 +11,7 @@ from iam_core.user_auth.decorators import requires_auth
 from ..cache import role_cache_key
 from ..config import Settings
 from ..data import DataLoader
+from iam_core.models.enum import ApplicationType, UserType
 from iam_core.models import (
     ApplicationPermission,
     Application,
@@ -157,9 +158,22 @@ class UserAccessController(BaseController):
             .first()
         )
 
+        user_type = (request.user_type or UserType.staff.value).strip()
+        application_type = (request.application_type or "").strip() or None
+        if user_type not in {item.value for item in UserType}:
+            raise BadRequestError(message="user_type must be staff, agent, or bene")
+        if application_type is not None and application_type not in {item.value for item in ApplicationType}:
+            raise BadRequestError(
+                message="application_type must be SPA-Registry, IB-Registry, Domain-Registry, PBMS, or Bridge"
+            )
+
         if existing is not None:
+            existing.user_type = user_type
+            if application_type is not None:
+                existing.application_type = application_type
             existing.application_url = request.application_url
             existing.api_url = request.api_url
+            existing.agent_application_mnemonic = request.agent_application_mnemonic
             existing.application_description = request.application_description
             existing.icon_base64 = request.icon_base64
             existing.width = request.width
@@ -168,10 +182,17 @@ class UserAccessController(BaseController):
             existing.is_self_registered = True
             return existing, False
 
+        if application_type is None:
+            raise BadRequestError(
+                message="application_type must be SPA-Registry, IB-Registry, Domain-Registry, PBMS, or Bridge"
+            )
         app = Application(
             application_mnemonic=request.application_mnemonic,
+            user_type=user_type,
+            application_type=application_type,
             application_url=request.application_url,
             api_url=request.api_url,
+            agent_application_mnemonic=request.agent_application_mnemonic,
             application_description=request.application_description,
             icon_base64=request.icon_base64,
             width=request.width,

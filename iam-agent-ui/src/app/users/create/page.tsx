@@ -271,8 +271,8 @@ export default function AgentFormPage() {
               label: policy.policy_mnemonic,
               detail: policy.policy_target,
             }))}
-            selected={selected[AGENT_APP] || []}
-            onToggle={(role) => toggle(AGENT_APP, role)}
+            selected={agencyPolicies.map((policy) => policy.policy_mnemonic)}
+            onToggle={() => {}}
             readOnly
           />
         )}

@@ -7,7 +7,8 @@
     "application_url": "iam_staff_ui_application_url",
     "order": 0,
     "is_self_registered": true,
-    "active": true
+    "active": true,
+    "user_type": "staff"
   },
   {
     "application_mnemonic": "keycloak",
@@ -18,7 +19,8 @@
     "order": 3,
     "created_at": "2026-04-02 06:51:52.165405",
     "updated_at": "2026-04-02 06:51:52.165409",
-    "active": true
+    "active": true,
+    "user_type": "staff"
   },
   {
     "application_mnemonic": "openg2p-superset",
@@ -29,7 +31,8 @@
     "order": 4,
     "created_at": "2026-04-02 06:51:52.165425",
     "updated_at": "2026-04-02 06:51:52.165427",
-    "active": true
+    "active": true,
+    "user_type": "staff"
   },
   {
     "application_mnemonic": "master-data",
@@ -38,7 +41,8 @@
     "width": 80,
     "application_url": "master_data_application_url",
     "order": 1,
-    "active": true
+    "active": true,
+    "user_type": "staff"
   },
   {
     "application_mnemonic": "awe-admin-portal",
@@ -47,6 +51,7 @@
     "width": 80,
     "application_url": "awe_application_url",
     "order": 5,
-    "active": true
+    "active": true,
+    "user_type": "staff"
   }
 ]

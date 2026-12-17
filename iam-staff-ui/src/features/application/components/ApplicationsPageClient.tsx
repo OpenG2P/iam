@@ -265,6 +265,9 @@ export default function ApplicationsPageClient({
                 ]}
               />
             </div>
+            {userType !== "bene" && (
+              <span className="text-sm font-normal text-gray-700">({t("keycloakRealm")})</span>
+            )}
           </div>
         )}
         {/* Staff Applications: add button removed from list view. Agencies keep create. */}
@@ -295,6 +298,7 @@ export default function ApplicationsPageClient({
               onToggleActive: isAgent ? handleToggleActive : undefined,
               t,
               kind,
+              showKeycloakClient: isAgent || userType !== "bene",
             })}
             data={items}
             onRowClick={(app) => router.push(isAgent ? `/agencies/${app.id}` : `/applications/${app.id}`)}

@@ -252,6 +252,7 @@ async def test_register_staff_portal_application_creates_new_application(control
     payload = RegisterPortalApplicationRequest(
         application_mnemonic="registry-staff-portal",
         application_url="https://registry.example.com",
+        application_type="Domain-Registry",
         api_url="https://staff-registry.example.com",
         permissions=[RegisterApplicationPermission(permission_mnemonic="register:view")],
         roles=[

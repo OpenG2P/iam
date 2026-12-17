@@ -4,7 +4,7 @@ import { ReactNode } from "react";
 
 interface Column<T> {
   key: string;
-  header: string;
+  header: ReactNode;
   render: (item: T) => ReactNode;
 }
 
@@ -31,7 +31,7 @@ export default function Table<T>({
               className="text-left pb-3 px-9 border-b border-gray-200 font-semibold text-[#ED7C22] text-[16px] tracking-wider"
               style={{ width: `${100 / columns.length}%` }}
             >
-              <div className="truncate" title={column.header}>
+              <div className="truncate" title={typeof column.header === "string" ? column.header : undefined}>
                 {column.header}
               </div>
             </th>

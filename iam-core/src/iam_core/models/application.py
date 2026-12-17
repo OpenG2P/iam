@@ -19,7 +19,8 @@ class Application(BaseORMModelWithTimes):
         server_default=UserType.staff.value,
     )
     # Product: SPA-Registry, IB-Registry, Domain-Registry, PBMS, Bridge.
-    application_type: Mapped[str] = mapped_column(String, nullable=False)
+    # Empty for staff portal tiles that are not one of those products.
+    application_type: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     application_description: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     icon_base64: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     width: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
@@ -52,7 +53,7 @@ class Application(BaseORMModelWithTimes):
 
     @property
     def is_registry(self) -> bool:
-        return self.application_type in REGISTRY_APPLICATION_TYPES
+        return self.application_type in REGISTRY_APPLICATION_TYPES if self.application_type else False
 
 
 def agency_row():
