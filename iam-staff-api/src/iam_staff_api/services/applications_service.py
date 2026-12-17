@@ -66,6 +66,7 @@ class ApplicationsService(BaseService):
         user_type: str | None = None,
         application_type: str | list[str] | None = None,
         catalog: bool = False,
+        search: str | None = None,
     ) -> tuple[list[ApplicationData], int]:
         async_session = get_async_session_maker()
         async with async_session() as session:
@@ -93,6 +94,13 @@ class ApplicationsService(BaseService):
                 stmt = stmt.where(Application.application_type.notin_(tuple(REGISTRY_APPLICATION_TYPES)))
             if not listing_agencies:
                 stmt = stmt.where(Application.active.is_(True))
+            query = (search or "").strip()
+            if query:
+                like = f"%{query}%"
+                stmt = stmt.where(
+                    Application.application_mnemonic.ilike(like)
+                    | Application.application_description.ilike(like)
+                )
             stmt = stmt.order_by(
                 Application.created_at.desc().nullslast(),
                 Application.id.desc(),
@@ -132,7 +140,10 @@ class ApplicationsService(BaseService):
             existing = (
                 (
                     await session.execute(
-                        select(Application).where(Application.application_mnemonic == mnemonic)
+                        select(Application).where(
+                            Application.application_mnemonic == mnemonic,
+                            Application.user_type == user_type,
+                        )
                     )
                 )
                 .scalars()
@@ -192,7 +203,10 @@ class ApplicationsService(BaseService):
                     linked = (
                         (
                             await session.execute(
-                                select(Application).where(Application.application_mnemonic == linked_mnemonic)
+                                select(Application).where(
+                                    Application.application_mnemonic == linked_mnemonic,
+                                    Application.user_type.in_(tuple(AGENT_USER_TYPES)),
+                                )
                             )
                         )
                         .scalars()

@@ -236,6 +236,7 @@ class DataPolicyController(BaseController):
                     policy_description=payload.policy_description,
                     register_id=payload.register_id,
                     policy_filter_expression=payload.policy_filter_expression,
+                    register_subject=payload.register_subject,
                     session=session,
                     policy_type=payload.policy_type,
                     policy_target=payload.policy_target,

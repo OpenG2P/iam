@@ -60,6 +60,8 @@ export default function DataPoliciesTab({
   const [dpModal, setDpModal] = useState(false);
   const [agencies, setAgencies] = useState<{ id: number; label: string }[]>([]);
   const [agencyId, setAgencyId] = useState("");
+  const [agencySearch, setAgencySearch] = useState("");
+  const [agenciesLoading, setAgenciesLoading] = useState(false);
   const [viewModal, setViewModal] = useState<{ open: boolean; data?: DataPolicy }>({ open: false });
   const wasActive = useRef(false);
 
@@ -142,26 +144,37 @@ export default function DataPoliciesTab({
   useEffect(() => {
     if (!readOnly) return;
     let cancelled = false;
-    execute("/api/applications", {
-      method: "POST",
-      body: JSON.stringify({
-        current_page: 1,
-        page_size: 100,
-        request_payload: { user_type: "agent" },
-      }),
-    }).then((data) => {
-      if (cancelled || !data?.items) return;
-      const items = data.items.map((item: { id: number; application_mnemonic: string; application_description?: string }) => ({
-        id: item.id,
-        label: item.application_description || item.application_mnemonic,
-      }));
-      setAgencies(items);
-      if (items[0]) setAgencyId(String(items[0].id));
-    });
+    const handle = window.setTimeout(() => {
+      setAgenciesLoading(true);
+      const search = agencySearch.trim();
+      execute("/api/applications", {
+        method: "POST",
+        body: JSON.stringify({
+          current_page: 1,
+          page_size: 20,
+          request_payload: { user_type: "agent", ...(search ? { search } : {}) },
+        }),
+      }).then((data) => {
+        if (cancelled) return;
+        setAgenciesLoading(false);
+        if (!data?.items) return;
+        const items = data.items.map((item: { id: number; application_mnemonic: string; application_description?: string }) => ({
+          id: item.id,
+          label: item.application_description || item.application_mnemonic,
+        }));
+        setAgencies((current) => {
+          const selected = current.find((item) => String(item.id) === agencyId);
+          if (!selected || items.some((item: { id: number }) => item.id === selected.id)) return items;
+          return [selected, ...items];
+        });
+        setAgencyId((current) => current || (items[0] ? String(items[0].id) : ""));
+      });
+    }, 300);
     return () => {
       cancelled = true;
+      window.clearTimeout(handle);
     };
-  }, [readOnly]);
+  }, [readOnly, agencySearch]);
 
   useEffect(() => {
     if (!isRegisterTarget || registersLoading || !firstRegisterId) return;
@@ -243,7 +256,7 @@ export default function DataPoliciesTab({
   );
 
   const total = pagination?.number_of_items || policies.length;
-  const columns = getDataPolicyColumns(handleDeleteDataPolicy, handleViewDataPolicy, t, readOnly);
+  const columns = getDataPolicyColumns(handleDeleteDataPolicy, t, readOnly);
 
   return (
     <>
@@ -263,6 +276,9 @@ export default function DataPoliciesTab({
                   value={agencyId}
                   onChange={setAgencyId}
                   placeholder={t("navAgencies")}
+                  searchable
+                  loading={agenciesLoading}
+                  onSearchChange={setAgencySearch}
                 />
               </div>
             ) : (
@@ -347,6 +363,7 @@ export default function DataPoliciesTab({
               <Table
                 columns={columns}
                 data={policies}
+                onRowClick={handleViewDataPolicy}
                 emptyMessage="No data policies found"
               />
             )}

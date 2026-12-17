@@ -116,6 +116,10 @@ class DataPolicyData(BaseModel):
         None,
         description="Register definition ID; required for REGISTER_RECORD, null for GEO/ATTRIBUTE",
     )
+    register_subject: Optional[str] = Field(
+        None,
+        description="Register subject stored with the register id; only for REGISTER_RECORD",
+    )
     policy_target: PolicyTarget = Field(
         ...,
         description="Governed resource: REGISTER_RECORD, GEO, or ATTRIBUTE",
@@ -178,6 +182,10 @@ class AddPolicyRequestPayload(BaseModel):
         None,
         description="Register definition ID; required for REGISTER_RECORD, null for GEO/ATTRIBUTE",
     )
+    register_subject: Optional[str] = Field(
+        None,
+        description="Register subject stored with the register id; only for REGISTER_RECORD",
+    )
     policy_target: PolicyTarget = Field(
         default=PolicyTarget.REGISTER_RECORD,
         description="Governed resource: REGISTER_RECORD, GEO, or ATTRIBUTE",
@@ -206,6 +214,8 @@ class AddPolicyRequestPayload(BaseModel):
             raise ValueError("register_id is required when policy_target is REGISTER_RECORD")
         if self.policy_target in (PolicyTarget.GEO, PolicyTarget.ATTRIBUTE) and self.register_id:
             raise ValueError("register_id must be null when policy_target is GEO or ATTRIBUTE")
+        if self.policy_target != PolicyTarget.REGISTER_RECORD:
+            self.register_subject = None
         return self
 
 

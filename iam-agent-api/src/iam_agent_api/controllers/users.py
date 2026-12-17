@@ -308,6 +308,7 @@ class UsersController(BaseController):
                 policy.policy_type.value if hasattr(policy.policy_type, "value") else str(policy.policy_type)
             ),
             register_id=policy.register_id,
+            register_subject=policy.register_subject,
             policy_filter_expression=policy.policy_filter_expression,
             sync_status=policy.sync_status,
         )
@@ -428,8 +429,10 @@ class UsersController(BaseController):
                 raise BadRequestError(message="Agency does not exist")
             policy_target = (body.policy_target or "ATTRIBUTE").strip().upper()
             register_id = body.register_id.strip() if body.register_id else None
+            register_subject = body.register_subject.strip() if body.register_subject else None
             if policy_target != "REGISTER_RECORD":
                 register_id = None
+                register_subject = None
             registry_application_id = body.registry_application_id
             if registry_application_id is None and body.registry_client_id:
                 registry_application_id = await session.scalar(
@@ -454,6 +457,7 @@ class UsersController(BaseController):
                 policy_mnemonic=mnemonic,
                 policy_description=body.policy_description,
                 register_id=register_id,
+                register_subject=register_subject,
                 policy_filter_expression=expression,
                 session=session,
                 policy_type=policy_type,

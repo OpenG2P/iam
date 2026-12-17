@@ -35,7 +35,7 @@ def _row(**overrides):
         "id": 10,
         "user_type": "agent",
         "provider_name": "Keycloak",
-        "client_id": "openg2p-agent",
+        "client_id": "openg2p-iam-agent",
         "client_secret": "agent_portal_secret",
         "token_endpoint_auth_method": "client_secret_basic",
         "issuer": "https://keycloak.example.org/realms/agent",

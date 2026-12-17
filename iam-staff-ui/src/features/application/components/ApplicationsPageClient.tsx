@@ -250,7 +250,7 @@ export default function ApplicationsPageClient({
           <h1 className="font-semibold text-[24px] text-black">{t("agencies")}</h1>
         ) : (
           <div className="flex items-center gap-2">
-            <h1 className="font-semibold text-[24px] text-black">{t("application")}:</h1>
+            <h1 className="font-semibold text-[24px] text-black">{t("userType")}:</h1>
             <div className="w-36">
               <CustomDropdown
                 value={userType}
@@ -265,6 +265,9 @@ export default function ApplicationsPageClient({
                 ]}
               />
             </div>
+            {userType !== "bene" && (
+              <span className="text-sm font-normal text-gray-700">({t("keycloakRealm")})</span>
+            )}
           </div>
         )}
         {/* Staff Applications: add button removed from list view. Agencies keep create. */}
@@ -295,6 +298,7 @@ export default function ApplicationsPageClient({
               onToggleActive: isAgent ? handleToggleActive : undefined,
               t,
               kind,
+              showKeycloakClient: isAgent || userType !== "bene",
             })}
             data={items}
             onRowClick={(app) => router.push(isAgent ? `/agencies/${app.id}` : `/applications/${app.id}`)}

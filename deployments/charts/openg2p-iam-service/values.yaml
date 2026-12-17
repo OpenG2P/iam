@@ -157,7 +157,7 @@ iamStaffPortalApi:
       providerName: "Keycloak"
       description: "Login with Keycloak"
       realm: "staff"
-      clientId: "openg2p-staff"
+      clientId: "openg2p-iam-staff"
       clientSecret: "staff_portal_secret"
       tokenEndpointAuthMethod: "client_secret_basic"
       scope: "openid profile email"
@@ -206,7 +206,7 @@ iamStaffPortalApi:
     IAM_STAFF_DATA_APPLICATION_URLS__MASTER_DATA_APPLICATION_URL: '{{ tpl .Values.global.masterDataApplicationUrl $ }}'
     IAM_STAFF_DATA_APPLICATION_URLS__AWE_APPLICATION_URL: '{{ tpl .Values.global.aweApplicationUrl $ }}'
     IAM_STAFF_KEYCLOAK_CLIENT_ID: "iam-staff-ui"
-    IAM_STAFF_AUTH_OIDC_CLIENT_ID: "staff-portal"
+    IAM_STAFF_AUTH_OIDC_CLIENT_ID: "openg2p-iam-staff"
     IAM_STAFF_AUTH_PROVIDER_API_URL: 'http://{{ .Release.Name }}-iam-staff-api'
     IAM_STAFF_KEYCLOAK_ADMIN_URL: '{{ tpl .Values.global.keycloakBaseUrl $ }}'
     IAM_STAFF_KEYCLOAK_REALM: '{{ .Values.global.keycloakRealm }}'
@@ -228,13 +228,13 @@ iamStaffPortalApi:
         key: '{{ tpl .Values.global.iamDBUserPasswordKey $ }}'
     IAM_STAFF_DATA_CLIENT_SECRETS__STAFF_PORTAL_SECRET:
       secretKeyRef:
-        name: staff-portal
+        name: openg2p-iam-staff
         key: client_secret
     # Same Keycloak client secret, used when a refresh has no secret on the
     # login-provider row. Keycloak-init creates this Secret (name = client id).
     IAM_STAFF_AUTH_OIDC_CLIENT_SECRET:
       secretKeyRef:
-        name: staff-portal
+        name: openg2p-iam-staff
         key: client_secret
     IAM_PROVISION_KEYCLOAK_ADMIN_CLIENT_SECRET:
       secretKeyRef:
@@ -386,7 +386,7 @@ iamAgentPortalApi:
       providerName: "Keycloak"
       description: "Agent portal (web)"
       realm: "agent"
-      clientId: "openg2p-agent"
+      clientId: "openg2p-iam-agent"
       clientSecret: "agent_portal_secret"
       tokenEndpointAuthMethod: "client_secret_basic"
       scope: "openid profile email"
@@ -435,7 +435,7 @@ iamAgentPortalApi:
     # Must be the same client the Registry's agent-portal-api resolves against
     # (its global.agentKeycloakClientId), or an agent authorised here would be
     # unauthorised there.
-    IAM_AGENT_KEYCLOAK_CLIENT_ID: "agent-portal"
+    IAM_AGENT_KEYCLOAK_CLIENT_ID: "openg2p-iam-agent"
     IAM_AGENT_AUTH_PROVIDER_API_URL: 'http://{{ .Release.Name }}-iam-agent-api'
     IAM_AGENT_KEYCLOAK_ADMIN_URL: '{{ tpl .Values.global.keycloakBaseUrl $ }}'
     IAM_AGENT_KEYCLOAK_REALM: '{{ .Values.global.agentKeycloakRealm }}'
@@ -460,7 +460,7 @@ iamAgentPortalApi:
     # `optional` so the chart still installs if the Job has not finished.
     IAM_AGENT_DATA_CLIENT_SECRETS__AGENT_PORTAL_SECRET:
       secretKeyRef:
-        name: agent-portal
+        name: openg2p-iam-agent
         key: client_secret
         optional: true
     IAM_AGENT_DATA_CLIENT_SECRETS__AGENT_APP_SECRET:
@@ -470,7 +470,7 @@ iamAgentPortalApi:
         optional: true
     IAM_AGENT_AUTH_OIDC_CLIENT_SECRET:
       secretKeyRef:
-        name: agent-portal
+        name: openg2p-iam-agent
         key: client_secret
         optional: true
     IAM_PROVISION_KEYCLOAK_ADMIN_CLIENT_SECRET:
@@ -597,7 +597,7 @@ iamBeneApi:
       providerName: "Keycloak"
       description: "Beneficiary portal"
       realm: "beneficiary"
-      clientId: "openg2p-bene"
+      clientId: "openg2p-iam-bene"
       clientSecret: "bene_portal_secret"
       tokenEndpointAuthMethod: "client_secret_basic"
       scope: "openid profile email"
@@ -813,7 +813,7 @@ keycloak-init:
               - "query-groups"
     agent:
       clients:
-        - clientId: agent-portal
+        - clientId: openg2p-iam-agent
           name: Agent Portal
           description: OIDC client for the agent web UI; holds AGENCY_ADMIN.
           publicClient: false

@@ -18,6 +18,7 @@ interface CustomDropdownProps {
     placeholder?: string;
     disabled?: boolean;
     searchable?: boolean;
+    onSearchChange?: (query: string) => void;
     menuMaxHeight?: number;
     inline?: boolean;
     multiple?: boolean;
@@ -49,6 +50,7 @@ export default function CustomDropdown({
     placeholder = 'Select',
     disabled,
     searchable,
+    onSearchChange,
     menuMaxHeight = DEFAULT_MENU_MAX_HEIGHT,
     inline = false,
     multiple = false,
@@ -144,14 +146,14 @@ export default function CustomDropdown({
     const selectedItem = options.find((opt) => opt.value === selected);
 
     const filteredOptions = useMemo(() => {
-        if (!showSearch || !search.trim()) return options;
+        if (onSearchChange || !showSearch || !search.trim()) return options;
         const query = search.trim().toLowerCase();
         return options.filter(
             (opt) =>
                 opt.label.toLowerCase().includes(query) ||
                 opt.value.toLowerCase().includes(query),
         );
-    }, [options, search, showSearch]);
+    }, [options, search, showSearch, onSearchChange]);
 
     const selectedValues = values ?? [];
 
@@ -201,7 +203,10 @@ export default function CustomDropdown({
                         <input
                             type="text"
                             value={search}
-                            onChange={(e) => setSearch(e.target.value)}
+                            onChange={(e) => {
+                                setSearch(e.target.value);
+                                onSearchChange?.(e.target.value);
+                            }}
                             placeholder="Search..."
                             className="w-full rounded-[10px] border border-[#ED7C22] bg-[#FFFFFF] px-3 py-1.5 text-[14px] text-[#000000] outline-none focus:border-[#ED7C22]"
                             onClick={(e) => e.stopPropagation()}

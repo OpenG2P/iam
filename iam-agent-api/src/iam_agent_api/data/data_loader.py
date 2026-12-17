@@ -134,7 +134,7 @@ class DataLoader:
         rows = [
             row
             for row in self.load_dataset()
-            if row.get("client_id") in {"openg2p-staff", "openg2p-agent", "openg2p-bene"}
+            if row.get("client_id") in {"openg2p-iam-staff", "openg2p-iam-agent", "openg2p-iam-bene"}
         ]
         if not rows:
             return

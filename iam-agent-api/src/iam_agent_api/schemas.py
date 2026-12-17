@@ -70,6 +70,7 @@ class AgencyPolicyItem(BaseModel):
     policy_target: str
     policy_type: str
     register_id: str | None = None
+    register_subject: str | None = None
     policy_filter_expression: dict | None = None
     sync_status: str | None = None
 
@@ -84,6 +85,7 @@ class AddAgentPolicyBody(BaseModel):
     policy_type: str = "ALLOW"
     policy_target: str = "ATTRIBUTE"
     register_id: str | None = None
+    register_subject: str | None = None
     policy_filter_expression: dict | None = None
     registry_application_id: int | None = None
     registry_client_id: str | None = None

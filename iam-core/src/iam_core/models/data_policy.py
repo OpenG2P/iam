@@ -29,6 +29,7 @@ class DataPolicy(BaseORMModel):
     policy_mnemonic: Mapped[str] = mapped_column(String, nullable=False, index=True)
     policy_description: Mapped[str | None] = mapped_column(String, nullable=True)
     register_id: Mapped[str | None] = mapped_column(String, nullable=True, index=True)
+    register_subject: Mapped[str | None] = mapped_column(String, nullable=True)
     policy_target: Mapped[str] = mapped_column(
         String,
         nullable=False,

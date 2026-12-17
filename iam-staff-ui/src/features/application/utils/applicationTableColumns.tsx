@@ -22,6 +22,7 @@ interface ApplicationTableColumnsProps {
   onToggleActive?: (app: Application) => void;
   t: any;
   kind?: "staff" | "agent";
+  showKeycloakClient?: boolean;
 }
 
 export function getApplicationColumns({
@@ -29,14 +30,22 @@ export function getApplicationColumns({
   onToggleActive,
   t,
   kind = "staff",
+  showKeycloakClient = false,
 }: ApplicationTableColumnsProps) {
   const isAgent = kind === "agent";
   return [
     {
       key: "mnemonic",
-      // Agency list uses the same mnemonic/description labels as staff applications.
-      // header: isAgent ? t("agencyId") : t("mnemonic"),
-      header: t("mnemonic"),
+      header: showKeycloakClient ? (
+        <span>
+          {t("mnemonic")}
+          <span className="ml-1 text-[12px] font-normal normal-case tracking-normal text-gray-700">
+            ({t("keycloakClient")})
+          </span>
+        </span>
+      ) : (
+        t("mnemonic")
+      ),
       render: (app: Application) => app.application_mnemonic,
     },
     {

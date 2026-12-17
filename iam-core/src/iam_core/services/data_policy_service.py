@@ -111,6 +111,7 @@ class DataPolicyService(BaseService):
         policy_target: str = "REGISTER_RECORD",
         application_id: int | None = None,
         registry_application_id: int | None = None,
+        register_subject: str | None = None,
     ) -> DataPolicyData:
         normalized_expression = self._validate_policy_filter_expression(policy_filter_expression)
 
@@ -118,6 +119,10 @@ class DataPolicyService(BaseService):
             raise ValueError("register_id is required when policy_target is REGISTER_RECORD")
         if policy_target in ("GEO", "ATTRIBUTE") and register_id:
             raise ValueError("register_id must be null when policy_target is GEO or ATTRIBUTE")
+        if policy_target != "REGISTER_RECORD":
+            register_subject = None
+        elif register_subject is not None:
+            register_subject = register_subject.strip() or None
 
         duplicate_conditions = [
             DataPolicy.policy_mnemonic == policy_mnemonic,
@@ -143,6 +148,7 @@ class DataPolicyService(BaseService):
             policy_mnemonic=policy_mnemonic,
             policy_description=policy_description,
             register_id=register_id,
+            register_subject=register_subject,
             policy_target=policy_target,
             policy_type=policy_type.value,
             policy_filter_expression=normalized_expression,
@@ -388,6 +394,7 @@ class DataPolicyService(BaseService):
             policy_mnemonic=policy.policy_mnemonic,
             policy_description=policy.policy_description,
             register_id=policy.register_id,
+            register_subject=policy.register_subject,
             policy_target=PolicyTarget(policy.policy_target),
             policy_type=DataPolicyType(policy.policy_type),
             policy_filter_expression=policy.policy_filter_expression,

@@ -17,6 +17,7 @@ export async function POST(req: NextRequest) {
         policy_mnemonic: body?.policy_mnemonic,
         policy_description: body?.policy_description ?? "",
         register_id: body?.register_id,
+        register_subject: body?.register_subject ?? null,
         policy_target: body?.policy_target,
         policy_type: body?.policy_type,
         policy_filter_expression: body?.policy_filter_expression ?? {},
