@@ -52,8 +52,11 @@ class RegisterPortalApplicationRequest(BaseModel):
 
     application_mnemonic: str
     application_url: str
+    user_type: str = "staff"
+    application_type: Optional[str] = None
     is_registry: bool = True
     api_url: Optional[str] = None
+    agent_application_mnemonic: Optional[str] = None
     application_description: Optional[str] = None
     icon_base64: Optional[str] = None
     width: Optional[int] = None
@@ -375,6 +378,7 @@ class ApplicationsListPayload(BaseModel):
 
     user_type: Optional[str] = None
     application_type: Optional[str | List[str]] = None
+    search: Optional[str] = None
     # Applications page: every audience except agency rows. Agencies stay on their own page.
     catalog: bool = False
 

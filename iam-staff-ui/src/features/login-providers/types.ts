@@ -29,9 +29,9 @@ export interface LoginProvider {
 }
 
 export const LOGIN_CLIENTS: Record<string, string> = {
-  staff: "openg2p-staff",
-  agent: "openg2p-agent",
-  bene: "openg2p-bene",
+  staff: "openg2p-iam-staff",
+  agent: "openg2p-iam-agent",
+  bene: "openg2p-iam-bene",
 };
 
 export interface LoginProviderForm {

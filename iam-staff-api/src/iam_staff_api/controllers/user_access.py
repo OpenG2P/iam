@@ -1,3 +1,5 @@
+import base64
+import json
 from typing import List, Optional
 
 from fastapi import Request
@@ -11,6 +13,7 @@ from iam_core.user_auth.decorators import requires_auth
 from ..cache import role_cache_key
 from ..config import Settings
 from ..data import DataLoader
+from iam_core.models.enum import ApplicationType, UserType
 from iam_core.models import (
     ApplicationPermission,
     Application,
@@ -26,6 +29,22 @@ from ..schemas import (
 
 
 _config = Settings.get_config(strict=False)
+
+_REALM_USER_TYPE = {"staff": UserType.staff.value, "agent": UserType.agent.value, "beneficiary": UserType.bene.value}
+
+
+def _user_type_from_issuer(token: str | None) -> str | None:
+    """Realm in the access token selects which application row a shared mnemonic belongs to."""
+    if not token or token.count(".") < 2:
+        return None
+    payload = token.split(".")[1]
+    padding = "=" * (-len(payload) % 4)
+    try:
+        claims = json.loads(base64.urlsafe_b64decode(payload + padding))
+    except (ValueError, json.JSONDecodeError):
+        return None
+    realm = str(claims.get("iss") or "").rstrip("/").rsplit("/", 1)[-1]
+    return _REALM_USER_TYPE.get(realm)
 
 
 class UserAccessController(BaseController):
@@ -149,7 +168,8 @@ class UserAccessController(BaseController):
             (
                 await session.execute(
                     select(Application).where(
-                        Application.application_mnemonic == request.application_mnemonic
+                        Application.application_mnemonic == request.application_mnemonic,
+                        Application.user_type == (request.user_type or UserType.staff.value).strip(),
                     )
                 )
             )
@@ -157,9 +177,22 @@ class UserAccessController(BaseController):
             .first()
         )
 
+        user_type = (request.user_type or UserType.staff.value).strip()
+        application_type = (request.application_type or "").strip() or None
+        if user_type not in {item.value for item in UserType}:
+            raise BadRequestError(message="user_type must be staff, agent, or bene")
+        if application_type is not None and application_type not in {item.value for item in ApplicationType}:
+            raise BadRequestError(
+                message="application_type must be SPA-Registry, IB-Registry, Domain-Registry, PBMS, or Bridge"
+            )
+
         if existing is not None:
+            existing.user_type = user_type
+            if application_type is not None:
+                existing.application_type = application_type
             existing.application_url = request.application_url
             existing.api_url = request.api_url
+            existing.agent_application_mnemonic = request.agent_application_mnemonic
             existing.application_description = request.application_description
             existing.icon_base64 = request.icon_base64
             existing.width = request.width
@@ -168,10 +201,17 @@ class UserAccessController(BaseController):
             existing.is_self_registered = True
             return existing, False
 
+        if application_type is None:
+            raise BadRequestError(
+                message="application_type must be SPA-Registry, IB-Registry, Domain-Registry, PBMS, or Bridge"
+            )
         app = Application(
             application_mnemonic=request.application_mnemonic,
+            user_type=user_type,
+            application_type=application_type,
             application_url=request.application_url,
             api_url=request.api_url,
+            agent_application_mnemonic=request.agent_application_mnemonic,
             application_description=request.application_description,
             icon_base64=request.icon_base64,
             width=request.width,
@@ -292,6 +332,9 @@ class UserAccessController(BaseController):
                     Application.application_mnemonic == client_id,
                     Application.active == True,  # noqa: E712
                 )
+                caller_user_type = _user_type_from_issuer(getattr(auth, "credentials", None))
+                if caller_user_type:
+                    stmt = stmt.where(Application.user_type == caller_user_type)
                 app_row = (await session.execute(stmt)).scalars().first()
                 if not app_row:
                     continue

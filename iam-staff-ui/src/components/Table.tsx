@@ -4,7 +4,7 @@ import { ReactNode } from "react";
 
 interface Column<T> {
   key: string;
-  header: string;
+  header: ReactNode;
   render: (item: T) => ReactNode;
 }
 
@@ -31,7 +31,7 @@ export default function Table<T>({
               className="text-left pb-3 px-9 border-b border-gray-200 font-semibold text-[#ED7C22] text-[16px] tracking-wider"
               style={{ width: `${100 / columns.length}%` }}
             >
-              <div className="truncate" title={column.header}>
+              <div className="truncate" title={typeof column.header === "string" ? column.header : undefined}>
                 {column.header}
               </div>
             </th>
@@ -52,13 +52,17 @@ export default function Table<T>({
               className={`cursor-pointer transition-colors duration-150 ${index % 2 === 1 ? 'bg-white' : 'bg-gray-50'} hover:bg-gray-100`}
               onClick={() => onRowClick?.(item)}
             >
-              {columns.map((column) => (
-                <td key={column.key} className="py-4 px-9 align-middle">
-                  <div className="truncate" title={String(column.render(item))}>
-                    {column.render(item)}
-                  </div>
-                </td>
-              ))}
+              {columns.map((column) => {
+                const content = column.render(item);
+                const text = typeof content === "string" || typeof content === "number";
+                return (
+                  <td key={column.key} className="py-4 px-9 align-middle">
+                    <div className={text ? "truncate" : undefined} title={text ? String(content) : undefined}>
+                      {content}
+                    </div>
+                  </td>
+                );
+              })}
             </tr>
           ))
         )}

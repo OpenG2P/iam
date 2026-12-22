@@ -59,6 +59,7 @@ type AgencyPolicy = {
   policy_target: string;
   policy_type: string;
   register_id?: string | null;
+  register_subject?: string | null;
   policy_filter_expression?: Record<string, unknown> | null;
   sync_status?: string | null;
 };
@@ -550,7 +551,7 @@ export default function UsersPage() {
         <>
           {/* <p className="mb-4 text-[14px] text-gray-600">{t("agcReadOnlyHint")}</p> */}
           <StaffTable
-            columns={[t("name"), t("policyTarget"), t("policyType"), t("keycloakClientStatus")]}
+            columns={[t("name"), t("policyTarget"), t("registerSubject"), t("policyType"), t("keycloakClientStatus")]}
             empty={t("noAgencyDataPolicies")}
             rows={agencyPolicies.map((policy) => ({
               key: policy.policy_id || policy.policy_mnemonic + policy.policy_target,
@@ -558,6 +559,7 @@ export default function UsersPage() {
               cells: [
                 policy.policy_mnemonic,
                 policy.policy_target,
+                policy.policy_target === "REGISTER_RECORD" ? policy.register_subject || "—" : "",
                 policy.policy_type,
                 statusLabel(t, policy.sync_status),
                 // View button removed — row click opens view.
@@ -578,7 +580,7 @@ export default function UsersPage() {
             </p>
           ) : (
             <StaffTable
-              columns={[t("name"), t("policyTarget"), t("policyType"), t("keycloakClientStatus"), t("actions")]}
+              columns={[t("name"), t("policyTarget"), t("registerSubject"), t("policyType"), t("keycloakClientStatus"), t("actions")]}
               empty={t("noAgentDataPolicies")}
               rows={agentPolicies.map((policy) => ({
                 key: policy.policy_id || policy.policy_mnemonic + policy.policy_target,
@@ -586,6 +588,7 @@ export default function UsersPage() {
                 cells: [
                   policy.policy_mnemonic,
                   policy.policy_target,
+                  policy.policy_target === "REGISTER_RECORD" ? policy.register_subject || "—" : "",
                   policy.policy_type,
                   statusLabel(t, policy.sync_status),
                   <button
@@ -646,7 +649,7 @@ export default function UsersPage() {
       {mode && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setMode(null)}>
           <div
-            className="max-h-[80vh] w-full max-w-150 overflow-y-auto rounded-[10px] border-4 border-[#000000] bg-white p-8 shadow-lg"
+            className={`max-h-[80vh] w-full overflow-y-auto rounded-[10px] border-4 border-[#000000] bg-white p-8 shadow-lg ${mode === "view" ? "max-w-4xl" : "max-w-150"}`}
             onClick={(event) => event.stopPropagation()}
             role="dialog"
           >

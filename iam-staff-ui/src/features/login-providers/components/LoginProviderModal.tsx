@@ -56,7 +56,7 @@ const emptyForm: LoginProviderForm = {
   user_type: "staff",
   provider_name: "",
   description: "",
-  client_id: "openg2p-staff",
+  client_id: "openg2p-iam-staff",
   client_secret: "",
   client_private_key: "",
   token_endpoint_auth_method: "client_secret_post",
@@ -97,9 +97,9 @@ export default function LoginProviderModal({
             onChange={(value) => {
               onChange("user_type", value);
               const clients: Record<string, string> = {
-                staff: "openg2p-staff",
-                agent: "openg2p-agent",
-                bene: "openg2p-bene",
+                staff: "openg2p-iam-staff",
+                agent: "openg2p-iam-agent",
+                bene: "openg2p-iam-bene",
               };
               onChange("client_id", clients[value] || "");
             }}
@@ -121,9 +121,9 @@ export default function LoginProviderModal({
             value={form.client_id}
             onChange={(value) => onChange("client_id", value)}
             options={[
-              { value: "openg2p-staff", label: "openg2p-staff" },
-              { value: "openg2p-agent", label: "openg2p-agent" },
-              { value: "openg2p-bene", label: "openg2p-bene" },
+              { value: "openg2p-iam-staff", label: "openg2p-iam-staff" },
+              { value: "openg2p-iam-agent", label: "openg2p-iam-agent" },
+              { value: "openg2p-iam-bene", label: "openg2p-iam-bene" },
             ]}
             required
           />

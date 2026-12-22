@@ -1,16 +1,14 @@
 import Can from "@/components/Can";
 import DeleteButton from "@/components/DeleteButton";
-import Button from "@/components/Button";
 import { statusLabel } from "@/shared/utils/statusLabel";
 import { DataPolicy } from "../types";
 
 export function getDataPolicyColumns(
   onDelete: (dp: DataPolicy) => void,
-  onView: (dp: DataPolicy) => void,
   t: any,
   readOnly = false,
 ) {
-  return [
+  const columns = [
     {
       key: "mnemonic",
       header: t("mnemonic"),
@@ -32,6 +30,12 @@ export function getDataPolicyColumns(
       render: (dp: DataPolicy) => dp.policy_type || "—",
     },
     {
+      key: "register_subject",
+      header: t("register_subject"),
+      render: (dp: DataPolicy) =>
+        dp.policy_target === "REGISTER_RECORD" ? dp.register_subject || "—" : "",
+    },
+    {
       key: "status",
       header: t("clientStatus"),
       // header: t("status"),
@@ -39,31 +43,19 @@ export function getDataPolicyColumns(
         <span title={dp.sync_error || undefined}>{statusLabel(t, dp.sync_status)}</span>
       ),
     },
-    {
+  ];
+  if (!readOnly) {
+    columns.push({
       key: "actions",
       header: t("actions"),
       render: (dp: DataPolicy) => (
-        <div className="flex gap-2">
-          {createViewButton(() => onView(dp), "dataPolicy:view", t)}
-          {!readOnly && createDeleteButton(() => onDelete(dp), "dataPolicy:delete", t)}
+        <div className="flex gap-2" onClick={(event) => event.stopPropagation()}>
+          {createDeleteButton(() => onDelete(dp), "dataPolicy:delete", t)}
         </div>
       ),
-    },
-  ];
-}
-
-export function createViewButton(
-  onView: () => void,
-  action: string,
-  t: any,
-) {
-  return (
-    <Can action={action}>
-      <Button variant="secondary" onClick={onView}>
-        {t("view")}
-      </Button>
-    </Can>
-  );
+    });
+  }
+  return columns;
 }
 
 export function createDeleteButton(

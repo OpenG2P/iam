@@ -4,6 +4,8 @@ import { getCsrfTokenFromDocument } from '@/shared/utils/csrf';
 export interface Register {
     register_id: string;
     register_mnemonic: string;
+    register_subject?: string;
+    register_purpose?: string;
     register_rank?: number;
 }
 
@@ -34,6 +36,7 @@ export function useAllRegister(
 
     // Ascending order
     const registers = (data?.registers || [])
+        .filter((register) => register.register_purpose === 'REGISTER')
         .sort((a, b) => (a.register_rank ?? 0) - (b.register_rank ?? 0));
 
     return {

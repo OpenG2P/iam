@@ -42,8 +42,7 @@ export default function ApplicationTab({
           {isAgent ? (
             <>
               <InputField
-                label={t("mnemonic")}
-                // label={t("agencyId")}
+                label={`${t("mnemonic")} (${t("keycloakClient")})`}
                 value={app.application_mnemonic}
                 onChange={() => {}}
                 disabled
