@@ -36,7 +36,7 @@ STAFF_ACCESS_SEQUENCE_MODELS = (
 # does not have (Settings.data_applications_not_installed) get the same.
 RETIRED_APPLICATIONS = ("openg2p-minio",)
 
-IAM_STAFF_UI_APPLICATION_MNEMONIC = "iam-staff-ui"
+IAM_STAFF_UI_APPLICATION_MNEMONIC = "iam-staff"
 IAM_STAFF_UI_ADMIN_ROLE = "IAM_ADMIN"
 IAM_STAFF_UI_PERMISSIONS = (
     "application:view",

@@ -192,7 +192,6 @@ class UserAccessController(BaseController):
                 existing.application_type = application_type
             existing.application_url = request.application_url
             existing.api_url = request.api_url
-            existing.agent_application_mnemonic = request.agent_application_mnemonic
             existing.application_description = request.application_description
             existing.icon_base64 = request.icon_base64
             existing.width = request.width
@@ -211,7 +210,6 @@ class UserAccessController(BaseController):
             application_type=application_type,
             application_url=request.application_url,
             api_url=request.api_url,
-            agent_application_mnemonic=request.agent_application_mnemonic,
             application_description=request.application_description,
             icon_base64=request.icon_base64,
             width=request.width,

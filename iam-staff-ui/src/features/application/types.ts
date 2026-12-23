@@ -20,7 +20,6 @@ export interface Application {
   application_url?: string | null;
   is_registry?: boolean;
   api_url?: string | null;
-  agent_application_mnemonic?: string | null;
   icon_base64?: string | null;
   icon_mime_type?: string | null;
   order?: number | null;

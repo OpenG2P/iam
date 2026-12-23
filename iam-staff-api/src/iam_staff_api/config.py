@@ -30,7 +30,7 @@ class Settings(BaseSettings):
         }
     )
     # Seeded tiles of applications this install does not have, by mnemonic (e.g.
-    # ["openg2p-superset"] where Superset is not installed): not added, and
+    # ["superset-staff"] where Superset is not installed): not added, and
     # switched off where an earlier seed added them. Commons Services sets it
     # from its install switches.
     data_applications_not_installed: list[str] = Field(default_factory=list)
@@ -39,8 +39,8 @@ class Settings(BaseSettings):
     data_dir: str = "/opt/iam-staff-portal-data"
     # IAM staff API base URL for permission resolution (self-call).
     auth_provider_api_url: str | None = "http://localhost:8020"
-    # Keycloak client_id / application mnemonic for iam-staff-ui permission checks.
-    keycloak_client_id: str = "iam-staff-ui"
+    # Keycloak client_id / application mnemonic for iam-staff permission checks.
+    keycloak_client_id: str = "iam-staff"
     # Keycloak admin API URL for role/client sync
     keycloak_admin_url: str | None = None
     keycloak_realm: str = "staff"

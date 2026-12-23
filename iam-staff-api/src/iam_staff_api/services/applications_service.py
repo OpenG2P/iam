@@ -45,7 +45,6 @@ class ApplicationsService(BaseService):
             application_url=app.application_url,
             is_registry=bool(app.is_registry),
             api_url=app.api_url,
-            agent_application_mnemonic=app.agent_application_mnemonic,
             icon_base64=app.icon_base64,
             width=app.width,
             order=app.order,
@@ -193,33 +192,6 @@ class ApplicationsService(BaseService):
             ):
                 if field in updates and updates[field] is not None:
                     setattr(app, field, updates[field])
-            if "agent_application_mnemonic" in updates:
-                linked_mnemonic = (updates["agent_application_mnemonic"] or "").strip() or None
-                if linked_mnemonic is not None:
-                    if app.user_type != UserType.staff.value or not app.is_registry:
-                        raise BadRequestError(
-                            message="Only a staff registry application can link an agent application"
-                        )
-                    linked = (
-                        (
-                            await session.execute(
-                                select(Application).where(
-                                    Application.application_mnemonic == linked_mnemonic,
-                                    Application.user_type.in_(tuple(AGENT_USER_TYPES)),
-                                )
-                            )
-                        )
-                        .scalars()
-                        .first()
-                    )
-                    if (
-                        linked is None
-                        or linked.user_type not in AGENT_USER_TYPES
-                        or not linked.is_registry
-                        or not linked.active
-                    ):
-                        raise BadRequestError(message="Linked application must be an active agent registry")
-                app.agent_application_mnemonic = linked_mnemonic
             await session.commit()
             await session.refresh(app)
             return self._to_data(app)

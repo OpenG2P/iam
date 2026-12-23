@@ -156,7 +156,12 @@ class DataPolicyController(BaseController):
                 if payload.application_id is not None:
                     from sqlalchemy import select
 
-                    from iam_core.models.application import Application, staff_registry_row
+                    from iam_core.models.application import (
+                        Application,
+                        agent_mnemonic_from_staff,
+                        agent_registry_row,
+                        staff_registry_row,
+                    )
                     from iam_core.models.enum import AGENT_USER_TYPES, UserType
                     from iam_core.user_auth.helpers.data_policy_role_helper import (
                         AGC_ROLE_PREFIX,
@@ -176,7 +181,7 @@ class DataPolicyController(BaseController):
                             mnemonic,
                         )
                         # The UI picks a staff registry (staff cannot call the agent API).
-                        # The stored link is that row's corresponding agent application.
+                        # The agent registry is the same prefix with the -agent suffix.
                         if registry_application_id is None and payload.registry_client_id:
                             registry_application_id = await session.scalar(
                                 select(Application.id).where(
@@ -195,16 +200,18 @@ class DataPolicyController(BaseController):
                             or not staff_registry.active
                         ):
                             raise BadRequestError(message="Registry application not found")
-                        if not staff_registry.agent_application_mnemonic:
+                        agent_mnemonic = agent_mnemonic_from_staff(staff_registry.application_mnemonic)
+                        if not agent_mnemonic:
                             raise BadRequestError(
-                                message="Staff registry is not linked to an agent application"
+                                message="Staff registry mnemonic must end with -staff"
                             )
                         agent_registry = (
                             (
                                 await session.execute(
                                     select(Application).where(
-                                        Application.application_mnemonic
-                                        == staff_registry.agent_application_mnemonic.strip(),
+                                        Application.application_mnemonic == agent_mnemonic,
+                                        Application.active.is_(True),
+                                        agent_registry_row(),
                                     )
                                 )
                             )
@@ -218,7 +225,7 @@ class DataPolicyController(BaseController):
                             or not agent_registry.active
                         ):
                             raise BadRequestError(
-                                message="Linked agent application is not an active agent registry"
+                                message="Agent registry is not an active agent application"
                             )
                         registry_application_id = agent_registry.id
                     else:
