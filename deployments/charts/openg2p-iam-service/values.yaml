@@ -24,8 +24,8 @@ global:
   # Security & Authentication
   keycloakBaseUrl: 'https://keycloak.{{ .Release.Namespace }}.openg2p.org'
   keycloakRealm: staff
-  # Keycloak client used by iam-staff-ui permission checks (IAM_STAFF_KEYCLOAK_CLIENT_ID).
-  iamStaffUiClientId: iam-staff-ui
+  # Keycloak client used by iam-staff permission checks (IAM_STAFF_KEYCLOAK_CLIENT_ID).
+  iamStaffUiClientId: iam-staff
   # Initial password for the iam.admin user created by keycloak-init.
   iamAdminUserPassword: 'pass'
   keycloakIssuerUrl: '{{ tpl .Values.global.keycloakBaseUrl $ }}/realms/{{ .Values.global.keycloakRealm }}'
@@ -155,7 +155,7 @@ iamStaffPortalApi:
     - id: 1
       userType: "staff"
       providerName: "Keycloak"
-      description: "Login with Keycloak"
+      description: "Keycloak for staff login"
       realm: "staff"
       clientId: "openg2p-iam-staff"
       clientSecret: "staff_portal_secret"
@@ -205,7 +205,7 @@ iamStaffPortalApi:
     IAM_STAFF_DATA_APPLICATION_URLS__IAM_STAFF_UI_APPLICATION_URL: '{{ tpl .Values.global.iamStaffUiApplicationUrl $ }}'
     IAM_STAFF_DATA_APPLICATION_URLS__MASTER_DATA_APPLICATION_URL: '{{ tpl .Values.global.masterDataApplicationUrl $ }}'
     IAM_STAFF_DATA_APPLICATION_URLS__AWE_APPLICATION_URL: '{{ tpl .Values.global.aweApplicationUrl $ }}'
-    IAM_STAFF_KEYCLOAK_CLIENT_ID: "iam-staff-ui"
+    IAM_STAFF_KEYCLOAK_CLIENT_ID: "iam-staff"
     IAM_STAFF_AUTH_OIDC_CLIENT_ID: "openg2p-iam-staff"
     IAM_STAFF_AUTH_PROVIDER_API_URL: 'http://{{ .Release.Name }}-iam-staff-api'
     IAM_STAFF_KEYCLOAK_ADMIN_URL: '{{ tpl .Values.global.keycloakBaseUrl $ }}'
@@ -384,7 +384,7 @@ iamAgentPortalApi:
     - id: 10
       userType: "agent"
       providerName: "Keycloak"
-      description: "Agent portal (web)"
+      description: "Keycloak for agent login"
       realm: "agent"
       clientId: "openg2p-iam-agent"
       clientSecret: "agent_portal_secret"
@@ -595,7 +595,7 @@ iamBeneApi:
     - id: 20
       userType: "bene"
       providerName: "Keycloak"
-      description: "Beneficiary portal"
+      description: "Esignet for beneficiary login"
       realm: "beneficiary"
       clientId: "openg2p-iam-bene"
       clientSecret: "bene_portal_secret"
@@ -891,8 +891,8 @@ iamStaffUi:
     NODE_ENV: "production"
     BACKEND_API_URL: 'https://{{ tpl .Values.iamStaffPortalApi.hostname $ }}'
     MASTERDATA_API_URL: '{{ tpl .Values.global.masterDataApiUrl $ }}'
-    LOGIN_PROVIDER_ID: "staff-portal"
-    APPLICATION_MNEMONIC: "iam-staff-ui"
+    LOGIN_PROVIDER_ID: "openg2p-iam-staff"
+    APPLICATION_MNEMONIC: "iam-staff"
     COOKIE_DOMAIN: '{{ tpl .Values.global.authCookieDomain $ }}'
     PAGE_SIZE: "10"
 
@@ -932,7 +932,7 @@ iamAgentUi:
     PORT: "3000"
     NODE_ENV: "production"
     BACKEND_API_URL: 'https://{{ tpl .Values.iamAgentPortalApi.hostname $ }}'
-    LOGIN_PROVIDER_ID: "agent-portal"
+    LOGIN_PROVIDER_ID: "openg2p-iam-agent"
     APPLICATION_MNEMONIC: "agent-portal"
     MASTERDATA_API_URL: '{{ tpl .Values.global.masterDataApiUrl $ }}'
     COOKIE_DOMAIN: '{{ tpl .Values.global.authCookieDomain $ }}'

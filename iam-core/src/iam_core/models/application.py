@@ -6,6 +6,22 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from .enum import AGENT_USER_TYPES, REGISTRY_APPLICATION_TYPES, SyncStatus, UserType
 
+# Staff / agent / bene registry mnemonics share a prefix and differ only by suffix.
+STAFF_MNEMONIC_SUFFIX = "-staff"
+AGENT_MNEMONIC_SUFFIX = "-agent"
+BENE_MNEMONIC_SUFFIX = "-bene"
+
+
+def agent_mnemonic_from_staff(staff_mnemonic: str | None) -> str | None:
+    """Map a staff registry mnemonic such as farmer-registry-staff to farmer-registry-agent."""
+    mnemonic = (staff_mnemonic or "").strip()
+    if not mnemonic.endswith(STAFF_MNEMONIC_SUFFIX):
+        return None
+    prefix = mnemonic[: -len(STAFF_MNEMONIC_SUFFIX)]
+    if not prefix:
+        return None
+    return f"{prefix}{AGENT_MNEMONIC_SUFFIX}"
+
 
 class Application(BaseORMModelWithTimes):
     __tablename__ = "applications"
@@ -31,8 +47,6 @@ class Application(BaseORMModelWithTimes):
     application_url: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     # API URL. Staff and agent each call the application that matches their user type.
     api_url: Mapped[Optional[str]] = mapped_column(String, nullable=True)
-    # Staff registry row stores the mnemonic of the agent registry used for agency data policies.
-    agent_application_mnemonic: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     order: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     # True for rows pushed in by an application (e.g. a registry self-registering
     # via the API), False for rows seeded from the bundled dataset. Used so the

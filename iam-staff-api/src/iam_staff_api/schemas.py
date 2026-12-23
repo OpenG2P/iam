@@ -56,7 +56,6 @@ class RegisterPortalApplicationRequest(BaseModel):
     application_type: Optional[str] = None
     is_registry: bool = True
     api_url: Optional[str] = None
-    agent_application_mnemonic: Optional[str] = None
     application_description: Optional[str] = None
     icon_base64: Optional[str] = None
     width: Optional[int] = None
@@ -104,7 +103,6 @@ class ApplicationData(BaseModel):
     application_url: Optional[str] = None
     is_registry: bool = False
     api_url: Optional[str] = None
-    agent_application_mnemonic: Optional[str] = None
     icon_base64: Optional[str] = None
     width: Optional[int] = None
     order: Optional[int] = None
@@ -137,7 +135,6 @@ class ApplicationUpdatePayload(BaseModel):
     application_url: Optional[str] = None
     is_registry: Optional[bool] = None
     api_url: Optional[str] = None
-    agent_application_mnemonic: Optional[str] = None
     icon_base64: Optional[str] = None
     order: Optional[int] = None
     width: Optional[int] = None

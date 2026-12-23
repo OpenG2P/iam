@@ -56,7 +56,7 @@ def test_apply_application_url_values_substitutes_config_keys():
         return_value=MagicMock(data_application_urls={"keycloak_application_url": "https://kc.example.com"}),
     ):
         rows = loader.apply_application_url_values(
-            [{"application_mnemonic": "keycloak", "application_url": "keycloak_application_url"}]
+            [{"application_mnemonic": "keycloak-staff", "application_url": "keycloak_application_url"}]
         )
     assert rows[0]["application_url"] == "https://kc.example.com"
 
@@ -161,7 +161,7 @@ async def test_seed_applications_by_mnemonic_switches_off_retired_tiles():
     session = AsyncMock()
     session.execute = AsyncMock(return_value=result)
 
-    await loader.seed_applications_by_mnemonic(session, [{"application_mnemonic": "keycloak"}])
+    await loader.seed_applications_by_mnemonic(session, [{"application_mnemonic": "keycloak-staff"}])
     assert minio.active is False
     assert own.active is True
 
@@ -182,33 +182,33 @@ async def test_seed_applications_by_mnemonic_skips_tiles_not_installed():
     session = AsyncMock()
     session.execute = AsyncMock(return_value=result)
 
-    with _not_installed("openg2p-superset"):
+    with _not_installed("superset-staff"):
         await loader.seed_applications_by_mnemonic(
             session,
-            [{"application_mnemonic": "openg2p-superset"}, {"application_mnemonic": "keycloak"}],
+            [{"application_mnemonic": "superset-staff"}, {"application_mnemonic": "keycloak-staff"}],
         )
 
     inserted = session.execute.await_args_list[-1].args[1]
-    assert [r["application_mnemonic"] for r in inserted] == ["keycloak"]
+    assert [r["application_mnemonic"] for r in inserted] == ["keycloak-staff"]
 
 
 @pytest.mark.asyncio
 async def test_seed_applications_by_mnemonic_switches_off_tiles_not_installed():
     loader = _Loader()
-    superset = MagicMock(application_mnemonic="openg2p-superset", is_self_registered=False, active=True)
-    keycloak = MagicMock(application_mnemonic="keycloak", is_self_registered=False, active=True)
+    superset = MagicMock(application_mnemonic="superset-staff", is_self_registered=False, active=True)
+    keycloak = MagicMock(application_mnemonic="keycloak-staff", is_self_registered=False, active=True)
 
     result = MagicMock()
     result.scalars.return_value.all.return_value = [superset, keycloak]
     session = AsyncMock()
     session.execute = AsyncMock(return_value=result)
 
-    with _not_installed("openg2p-superset"):
+    with _not_installed("superset-staff"):
         await loader.seed_applications_by_mnemonic(
             session,
             [
-                {"application_mnemonic": "openg2p-superset", "active": True},
-                {"application_mnemonic": "keycloak", "active": True},
+                {"application_mnemonic": "superset-staff", "active": True},
+                {"application_mnemonic": "keycloak-staff", "active": True},
             ],
         )
     assert superset.active is False
@@ -218,7 +218,7 @@ async def test_seed_applications_by_mnemonic_switches_off_tiles_not_installed():
 @pytest.mark.asyncio
 async def test_seed_applications_by_mnemonic_switches_installed_tile_back_on():
     loader = _Loader()
-    superset = MagicMock(application_mnemonic="openg2p-superset", is_self_registered=False, active=False)
+    superset = MagicMock(application_mnemonic="superset-staff", is_self_registered=False, active=False)
 
     result = MagicMock()
     result.scalars.return_value.all.return_value = [superset]
@@ -227,7 +227,7 @@ async def test_seed_applications_by_mnemonic_switches_installed_tile_back_on():
 
     with _not_installed():
         await loader.seed_applications_by_mnemonic(
-            session, [{"application_mnemonic": "openg2p-superset", "active": True}]
+            session, [{"application_mnemonic": "superset-staff", "active": True}]
         )
     assert superset.active is True
 
@@ -235,23 +235,23 @@ async def test_seed_applications_by_mnemonic_switches_installed_tile_back_on():
 @pytest.mark.asyncio
 async def test_seed_applications_by_mnemonic_leaves_self_registered_tile_not_installed():
     loader = _Loader()
-    own = MagicMock(application_mnemonic="openg2p-superset", is_self_registered=True, active=True)
+    own = MagicMock(application_mnemonic="superset-staff", is_self_registered=True, active=True)
 
     result = MagicMock()
     result.scalars.return_value.all.return_value = [own]
     session = AsyncMock()
     session.execute = AsyncMock(return_value=result)
 
-    with _not_installed("openg2p-superset"):
-        await loader.seed_applications_by_mnemonic(session, [{"application_mnemonic": "keycloak"}])
+    with _not_installed("superset-staff"):
+        await loader.seed_applications_by_mnemonic(session, [{"application_mnemonic": "keycloak-staff"}])
     assert own.active is True
 
 
 def test_applications_not_installed_reads_json_list_from_env(monkeypatch):
     from iam_staff_api.config import Settings
 
-    monkeypatch.setenv("IAM_STAFF_DATA_APPLICATIONS_NOT_INSTALLED", '["openg2p-superset"]')
-    assert Settings(_env_file=None).data_applications_not_installed == ["openg2p-superset"]
+    monkeypatch.setenv("IAM_STAFF_DATA_APPLICATIONS_NOT_INSTALLED", '["superset-staff"]')
+    assert Settings(_env_file=None).data_applications_not_installed == ["superset-staff"]
     monkeypatch.setenv("IAM_STAFF_DATA_APPLICATIONS_NOT_INSTALLED", "[]")
     assert Settings(_env_file=None).data_applications_not_installed == []
 
@@ -327,7 +327,13 @@ def test_load_dataset_from_bundled_seed_file():
     data_dir = Path(__file__).resolve().parents[1] / "src/iam_staff_api/data"
     rows = loader.load_dataset(Application, data_dir)
     assert rows
-    assert rows[0]["application_mnemonic"] == "iam-staff-ui"
+    assert rows[0]["application_mnemonic"] == "iam-staff"
+    assert {r["application_mnemonic"] for r in rows} >= {
+        "iam-staff",
+        "keycloak-staff",
+        "superset-staff",
+        "awe-staff",
+    }
 
 
 def test_apply_config_values_routes_by_model():

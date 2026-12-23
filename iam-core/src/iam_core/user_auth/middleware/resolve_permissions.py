@@ -74,7 +74,7 @@ class ResolvePermissionMiddleware(BaseHTTPMiddleware):
     """Enforce ``@require_permissions`` using roles for this service's client.
 
     ``client_id`` is the application mnemonic / Keycloak client from env
-    (e.g. ``registry-staff-portal``, ``master-data``, ``iam-staff-ui``). Only
+    (e.g. ``registry-staff-portal``, ``master-data-staff``, ``iam-staff``). Only
     permissions returned for that client are used for the route check — other
     clients on the token are ignored.
     """
